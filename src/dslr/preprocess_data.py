@@ -79,3 +79,11 @@ class Preprocessor:
 
     def fit_transform(self, df: pl.Dataframe) -> pl.Dataframe:
         return self.fit(df).transform(df)
+
+    def get_houses(self, df: pl.DataFrame) -> list[str]:
+        return df["Hogwarts House"]
+            .unique()
+            .to_list()
+    
+    def get_columns(self, df: pl.DataFrame) -> list[str]:
+        return df.columns()
