@@ -45,6 +45,8 @@ def run_train(args: argparse.Namespace) -> None:
     prep = Preprocessor()
     train_df = prep.load_data(dataset_path)
     train_scaled = prep.fit_transform(train_df)
+    houses = prep.get_houses(train_df)
+    columns = prep.get_columns(train_df)
 
-    model = fit(train_scaled, [], [])
+    model = fit(train_scaled, houses, columns)
     model.save(model_path)
