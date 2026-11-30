@@ -6,26 +6,29 @@ from .config import DEFAULT_CONFIG_PATH
 from .predict import run_predict
 from .train import run_train
 from .describe import run_describe
+from .visualize import run_histogram, run_pair_plot, run_scatter_plot
 
-def describe():
-    import sys
-    sys.argv.insert(1, "describe")
+
+def _run_subcommand(name: str) -> None:
+    sys.argv.insert(1, name)
     main()
 
-def histogram():
-    import sys
-    sys.argv.insert(1, "histogram")
-    main()
 
-def scatter_plot():
-    import sys
-    sys.argv.insert(1, "scatter_plot")
-    main()
+def describe() -> None:
+    _run_subcommand("describe")
 
-def pair_plot():
-    import sys
-    sys.argv.insert(1, "pair_plot")
-    main()
+
+def histogram() -> None:
+    _run_subcommand("histogram")
+
+
+def scatter_plot() -> None:
+    _run_subcommand("scatter_plot")
+
+
+def pair_plot() -> None:
+    _run_subcommand("pair_plot")
+
 
 def positive_float(raw: str) -> float:
     try:
@@ -48,7 +51,7 @@ def positive_int(raw: str) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="ft_linear_regression")
+    parser = argparse.ArgumentParser(prog="dslr")
     sub = parser.add_subparsers(dest="command", required=True)
 
     train = sub.add_parser("train", help="train the one-vs-rest logistic regression model")
@@ -62,23 +65,22 @@ def build_parser() -> argparse.ArgumentParser:
     train.add_argument("--optimizer", choices=("batch", "sgd"))
     train.set_defaults(func=run_train)
 
-    predict = sub.add_parser("predict", help="estimate the price for a mileage")
+    predict = sub.add_parser("predict", help="predict the Hogwarts house of each student")
     predict.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
     predict.add_argument("--model", type=Path, help="model file to load")
     predict.add_argument("--data", type=Path, help="dataset of test")
     predict.set_defaults(func=run_predict)
 
-    describe = sub.add_parser("describe", help="")
-    describe.set_defaults(func=run_describe)
-
-    histogram = sub.add_parser("histogram", help="")
-    histogram.set_defaults(func=run_describe)
-
-    scatter_plot = sub.add_parser("scatter_plot", help="")
-    scatter_plot.set_defaults(func=run_describe)
-
-    pair_plot = sub.add_parser("pair_plot", help="")
-    pair_plot.set_defaults(func=run_describe)
+    commands = (
+        ("describe", "display statistics for every numerical feature", run_describe),
+        ("histogram", "course with a homogeneous score distribution between houses", run_histogram),
+        ("scatter_plot", "the two most similar features", run_scatter_plot),
+        ("pair_plot", "scatter plot matrix of all features", run_pair_plot),
+    )
+    for name, help_text, func in commands:
+        command = sub.add_parser(name, help=help_text)
+        command.add_argument("dataset", type=Path, help="dataset CSV")
+        command.set_defaults(func=func)
     return parser
 
 
@@ -87,11 +89,12 @@ def main() -> None:
     args = parser.parse_args()
     try:
         args.func(args)
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, NotImplementedError) as error:
         print(f"{parser.prog}: error: {error}", file=sys.stderr)
         sys.exit(1)
     except KeyboardInterrupt:
         sys.exit(130)
+
 
 if __name__ == "__main__":
     main()
