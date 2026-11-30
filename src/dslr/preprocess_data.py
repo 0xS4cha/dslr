@@ -1,6 +1,8 @@
 import polars as pl
 from pathlib import Path
 
+from . import stats
+
 
 SCHEMA = {
     "Index": pl.UInt32,
@@ -63,16 +65,12 @@ class Preprocessor:
         )
 
     def fit(self, df: pl.DataFrame) -> "Preprocessor":
-        stats = df.select(
-            [pl.col(c).mean().alias(f"{c}_mean") for c in self.feature_cols]
-            + [pl.col(c).std().alias(f"{c}_std") for c in self.feature_cols]
-        ).row(0, named=True)
         for c in self.feature_cols:
-            mean, std = stats[f"{c}_mean"], stats[f"{c}_std"]
-            if mean is None:
+            values = df[c].to_list()
+            if stats.count(values) == 0:
                 raise ValueError(f"column '{c}' has no valid value to fit on")
-            self.means[c] = float(mean)
-            self.stds[c] = float(std) if std else 1.0
+            self.means[c] = stats.mean(values)
+            self.stds[c] = stats.std(values) or 1.0
         return self
 
     def transform(self, df: pl.DataFrame, hand_default: float) -> pl.DataFrame:
