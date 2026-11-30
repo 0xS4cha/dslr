@@ -16,7 +16,7 @@ def gradient_descent(model: Model, df: pl.DataFrame) -> dict[str, list[float]]:
     meta = model.metadata
     X = df.select(meta.columns).to_numpy()
     X = np.column_stack([np.ones(X.shape[0]), X])
-    labels = df["Hogwarts House"].to_numpy()
+    labels = df["Hogwarts House"].cast(pl.String).to_numpy()
     weights: dict[str, list[float]] = {}
     for house in meta.houses:
         y = (labels == house).astype(float)
@@ -36,7 +36,7 @@ def stochastic_gradient_descent(
     rng = np.random.default_rng(meta.seed)
     X = df.select(meta.columns).to_numpy()
     X = np.column_stack([np.ones(X.shape[0]), X])
-    labels = df["Hogwarts House"].to_numpy()
+    labels = df["Hogwarts House"].cast(pl.String).to_numpy()
     weights: dict[str, list[float]] = {}
     for house in meta.houses:
         y = (labels == house).astype(float)
@@ -55,13 +55,14 @@ def fit(
     means: dict[str, float],
     stds: dict[str, float],
     learning_rate: float,
+    seed: int,
     iterations: int,
     optimizer: str = "batch",
 ) -> Model:
     metadata = TrainingMetadata(
         houses=houses,
         columns=columns,
-        seed=42,
+        seed=seed,
         learning_rate=learning_rate,
         iterations=iterations,
         optimizer=optimizer,
@@ -83,15 +84,17 @@ def run_train(args: argparse.Namespace) -> None:
     dataset_path = _pick(args.dataset, config.path.dataset_path)
     learning_rate = _pick(args.learning_rate, config.training.learning_rate)
     iterations = _pick(args.iterations, config.training.iterations)
+    seed = _pick(args.seed, config.training.seed)
+    hand_default = _pick(args.hand_default, config.training.hand_default)
     optimizer = _pick(args.optimizer, config.training.optimizer)
     if optimizer not in {"batch", "sgd"}:
         raise ValueError(f"Unknown optimizer: {optimizer}")
 
     prep = Preprocessor()
     train_df = prep.load_data(dataset_path).drop_nulls("Hogwarts House")
-    train_scaled = prep.fit_transform(train_df)
+    train_scaled = prep.fit_transform(train_df, hand_default)
     houses = prep.get_houses(train_df)
-    columns = prep.get_columns(train_df)
+    columns = prep.get_feature_columns(train_scaled)
 
     model = fit(
         train_scaled,
@@ -100,6 +103,7 @@ def run_train(args: argparse.Namespace) -> None:
         prep.means,
         prep.stds,
         learning_rate,
+        seed,
         iterations,
         optimizer,
     )

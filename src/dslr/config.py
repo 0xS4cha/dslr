@@ -18,6 +18,8 @@ class TrainingConfig:
     learning_rate: float = 0.1
     iterations: int = 10000
     optimizer: str = "batch"
+    hand_default: float = 0.5
+    seed: int = 42
 
 
 @dataclass
