@@ -66,7 +66,7 @@ class Model:
         path = Path(path)
 
         if not path.exists():
-            return cls()
+            raise ValueError(f"Model file not found: {path} (run training first)")
 
         try:
             with path.open("r", encoding="utf-8") as file:
