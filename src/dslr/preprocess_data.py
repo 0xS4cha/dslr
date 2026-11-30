@@ -48,6 +48,8 @@ class Preprocessor:
         self.schema = schema
         self.feature_cols = feature_cols
         self.stats: dict[str, float] = {}
+        self.means: dict[str, float] = {}
+        self.stds: dict[str, float] = {}
 
     def load_data(self, path: Path) -> pl.Dataframe:
         return pl.read_csv(
@@ -81,9 +83,7 @@ class Preprocessor:
         return self.fit(df).transform(df)
 
     def get_houses(self, df: pl.DataFrame) -> list[str]:
-        return df["Hogwarts House"]
-            .unique()
-            .to_list()
+        return df["Hogwarts House"].unique().to_list()
     
     def get_columns(self, df: pl.DataFrame) -> list[str]:
-        return df.columns()
+        return df.columns
