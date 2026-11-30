@@ -10,18 +10,18 @@ SCHEMA = {
     "Last Name": pl.Categorical,
     "Birthday": pl.Date,
     "Best Hand": pl.Categorical,
-    "Arithmancy": pl.Float32,
-    "Herbology": pl.Float32,
-    "Defense Against the Dark Arts": pl.Float32,
-    "Divination": pl.Float32,
-    "Muggle Studies": pl.Float32,
-    "Ancient Runes": pl.Float32,
-    "History of Magic": pl.Float32,
-    "Transfiguration": pl.Float32,
-    "Potions": pl.Float32,
-    "Care of Magical Creatures": pl.Float32,
-    "Charms": pl.Float32,
-    "Flying": pl.Float32
+    "Arithmancy": pl.Float64,
+    "Herbology": pl.Float64,
+    "Defense Against the Dark Arts": pl.Float64,
+    "Divination": pl.Float64,
+    "Muggle Studies": pl.Float64,
+    "Ancient Runes": pl.Float64,
+    "History of Magic": pl.Float64,
+    "Transfiguration": pl.Float64,
+    "Potions": pl.Float64,
+    "Care of Magical Creatures": pl.Float64,
+    "Charms": pl.Float64,
+    "Flying": pl.Float64
 }
 
 FEATURE_COLS = [
@@ -73,7 +73,7 @@ class Preprocessor:
             (
                 (pl.col(c).fill_null(self.stats[f"{c}_mean"]) - self.stats[f"{c}_mean"])
                 / self.stats[f"{c}_std"]
-            ).cast(pl.Float32)
+            ).cast(pl.Float64)
             for c in self.feature_cols
         ])
 
