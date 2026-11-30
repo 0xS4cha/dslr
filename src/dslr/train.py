@@ -40,7 +40,7 @@ def stochastic_gradient_descent(
         y = (labels == house).astype(float)
         w = np.zeros(X.shape[1])
         for index in rng.integers(0, len(X), size=meta.iterations):
-            prediction = 1.0 / (1.0 + np.exp(-np.clip(X[index] @ w, -500, 500)))
+            prediction = sigmoid(X[index] @ w)
             w -= meta.learning_rate * (prediction - y[index]) * X[index]
         weights[house] = w.tolist()
     return weights
@@ -56,10 +56,12 @@ def fit(
     seed: int,
     iterations: int,
     optimizer: str = "batch",
+    dataset_path: str | None = None,
 ) -> Model:
     metadata = TrainingMetadata(
         houses=houses,
         columns=columns,
+        dataset_path=dataset_path,
         seed=seed,
         learning_rate=learning_rate,
         iterations=iterations,
@@ -102,5 +104,6 @@ def run_train(args: argparse.Namespace) -> None:
         seed,
         iterations,
         optimizer,
+        str(dataset_path),
     )
     model.save(model_path)
