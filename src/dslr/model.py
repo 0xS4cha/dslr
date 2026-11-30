@@ -15,7 +15,8 @@ class TrainingMetadata:
     dataset_path: str | None = None
     seed: int | None = None
     learning_rate: float | None = None
-    epochs: int | None = None
+    iterations: int | None = None
+    optimizer: str | None = None
 
 
 @dataclass
@@ -71,7 +72,10 @@ class Model:
             with path.open("r", encoding="utf-8") as file:
                 data = json.load(file)
 
-            metadata = TrainingMetadata(**data.get("metadata", {}))
+            metadata_data = data.get("metadata", {})
+            if "epochs" in metadata_data and "iterations" not in metadata_data:
+                metadata_data["iterations"] = metadata_data.pop("epochs")
+            metadata = TrainingMetadata(**metadata_data)
 
             model = cls(
                 weights={

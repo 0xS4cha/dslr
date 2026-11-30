@@ -37,6 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
     train.add_argument("--dest", type=Path, help="where to save the model")
     train.add_argument("--learning-rate", type=positive_float)
     train.add_argument("--iterations", type=positive_int)
+    train.add_argument("--optimizer", choices=("batch", "sgd"))
     train.set_defaults(func=run_train)
 
     predict = sub.add_parser("predict", help="estimate the price for a mileage")
