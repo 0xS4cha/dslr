@@ -35,7 +35,7 @@ def fit(df: DataFrame, houses: list, columns: list) -> Model:
 
     return model
 
-
+    
 
 def run_train(args: argparse.Namespace) -> None:
     config = load_config(args.config)

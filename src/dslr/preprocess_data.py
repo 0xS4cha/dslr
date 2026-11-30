@@ -86,4 +86,4 @@ class Preprocessor:
             .to_list()
     
     def get_columns(self, df: pl.DataFrame) -> list[str]:
-        return df.columns()
+        return df.columns
