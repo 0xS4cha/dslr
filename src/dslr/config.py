@@ -17,6 +17,7 @@ class PathConfig:
 class TrainingConfig:
     learning_rate: float = 0.1
     iterations: int = 10000
+    optimizer: str = "batch"
 
 
 @dataclass

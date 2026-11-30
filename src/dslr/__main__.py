@@ -31,12 +31,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="ft_linear_regression")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    train = sub.add_parser("train", help="fit theta0/theta1 with gradient descent")
+    train = sub.add_parser("train", help="train the one-vs-rest logistic regression model")
     train.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
-    train.add_argument("--data", type=Path, help="dataset CSV")
+    train.add_argument("--dataset", type=Path, help="dataset CSV")
     train.add_argument("--dest", type=Path, help="where to save the model")
     train.add_argument("--learning-rate", type=positive_float)
     train.add_argument("--iterations", type=positive_int)
+    train.add_argument("--optimizer", choices=("batch", "sgd"))
     train.set_defaults(func=run_train)
 
     predict = sub.add_parser("predict", help="estimate the price for a mileage")
