@@ -13,6 +13,7 @@ dependencies = [
 
 [project.scripts]
 dslr = "dslr.__main__:main"
+describe = "dslr.__main__:describe"
 
 [build-system]
 requires = ["hatchling"]
