@@ -16,7 +16,19 @@ def stochastic_gradient_descent(model, df):
 
     mean = X.mean()
     X = X.fill_nan(mean)
-
+    std = X.std()
+    X = ((X - mean) / std).to_numpy()
+    X = np.hstack([np.ones((len(X), 1)), X])
+    weights = {}
+    for house in HOUSES:
+        y = (df["Hogwarts House"] == house).astype(float).to_numpy()
+        w = np.zeros(X.shape[1])
+        for _ in range(epochs):
+            for i in rng.permutation(len(X)):
+                pred = sigmoid(X[i] @ w)
+                w -= lr * (pred - y[i]) * X[i]
+        weights[house] = w
+    return weights, mean, std
 
 def fit(df: DataFrame, houses: list, columns: list) -> Model:
     metadata = TrainingMetadata(
@@ -46,5 +58,5 @@ def run_train(args: argparse.Namespace) -> None:
     train_df = prep.load_data(dataset_path)
     train_scaled = prep.fit_transform(train_df)
 
-    model = fit(train_scaled, [], [])
+    model = fit(train_scaled, ["Slytherin", "Gryffindor"], ["Arithmancy"])
     model.save(model_path)
