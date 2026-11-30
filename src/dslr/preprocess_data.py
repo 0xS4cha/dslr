@@ -39,21 +39,43 @@ FEATURE_COLS = [
     "Flying"
 ]
 
-config = load_config()
-df = pl.read_csv(
-    config.path.dataset_path,
-    schema_overrides=SCHEMA,
-    try_parse_dates=True
-)
+class Preprocessor:
+    def __init__(
+        self,
+        schema: dict[str, pl.DataType] = SCHEMA,
+        feature_cols: list[str] = FEATURE_COLS,
+    ) -> None:
+        self.schema = schema
+        self.feature_cols = feature_cols
+        self.stats: dict[str, float] = {}
 
-stats = df.select([
-        pl.col(c).mean().alias(f"{c}_mean") for c in FEATURE_COLS
-    ] + [
-        pl.col(c).std().alias(f"{c}_std") for c in FEATURE_COLS
-]).row(0, named=True)
+    def load_data(self, path: Path) -> pl.Dataframe:
+        return pl.read_csv(
+            path,
+            schema_overrides=self.schema,
+            try_parse_dates=True
+        )
 
-df_scaled = df.with_columns([
-    ((pl.col(c) - stats[f"{c}_mean"]) / stats[f"{c}_std"]).cast(pl.Float32)
-    for c in FEATURE_COLS
-])
+    def fit(self, df: pl.Dataframe) -> "Preprocessor":
+        self.stats: pl.Dataframe = df.select([
+            pl.col(c).mean().alias(f"{c}_mean") for c in FEATURE_COLS
+            ] + [
+            pl.col(c).std().alias(f"{c}_std") for c in FEATURE_COLS
+        ]).row(0, named=True)
+        return self
+    
+    def transform(self, df: pl.Dataframe) -> pl.Dataframe:
+        if not self.stats:
+            raise RuntimeError("preprocessor must be fitted before calling transform().")
 
+
+        return df.with_columns([
+            (
+                (pl.col(c).fill_null(self.stats[f"{c}_mean"]) - self.stats[f"{c}_mean"])
+                / self.stats[f"{c}_std"]
+            ).cast(pl.Float32)
+            for c in self.feature_cols
+        ])
+
+    def fit_transform(self, df: pl.Dataframe) -> pl.Dataframe:
+        return self.fit(df).transform(df)
