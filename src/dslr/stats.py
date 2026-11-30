@@ -25,7 +25,6 @@ def mean(values: Iterable[float | None]) -> float:
 
 
 def std(values: Iterable[float | None]) -> float:
-    """Sample standard deviation (ddof=1)."""
     data = _clean(values)
     n = count(data)
     if n < 2:
@@ -35,3 +34,36 @@ def std(values: Iterable[float | None]) -> float:
     for v in data:
         total += (v - mu) ** 2
     return math.sqrt(total / (n - 1))
+
+
+def minimum(values: Iterable[float | None]) -> float:
+    data = _clean(values)
+    if not data:
+        raise ValueError("min of an empty sequence")
+    result = data[0]
+    for v in data:
+        if v < result:
+            result = v
+    return result
+
+
+def maximum(values: Iterable[float | None]) -> float:
+    data = _clean(values)
+    if not data:
+        raise ValueError("max of an empty sequence")
+    result = data[0]
+    for v in data:
+        if v > result:
+            result = v
+    return result
+
+
+def percentile(values: Iterable[float | None], q: float) -> float:
+    data = sorted(_clean(values))
+    n = count(data)
+    if n == 0:
+        raise ValueError("percentile of an empty sequence")
+    rank = (n - 1) * q / 100
+    low = math.floor(rank)
+    high = math.ceil(rank)
+    return data[low] + (data[high] - data[low]) * (rank - low)
