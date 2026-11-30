@@ -1,7 +1,6 @@
 
 from pathlib import Path
 from dataclasses import dataclass, field, asdict
-from typing import Any
 import json
 import math
 import os
@@ -21,14 +20,19 @@ class TrainingMetadata:
 
 @dataclass
 class Model:
-    weights: float = 0.0
-    means: float = 0.0
+    weights: dict[str, list[float]] = field(default_factory=dict)
+    means: dict[str, float] = field(default_factory=dict)
+    stds: dict[str, float] = field(default_factory=dict)
     metadata: TrainingMetadata = field(
         default_factory=TrainingMetadata
     )
 
     def is_finite(self) -> bool:
-        return (math.isfinite(self.weights) and math.isfinite(self.means))
+        return (
+            all(math.isfinite(value) for values in self.weights.values() for value in values)
+            and all(math.isfinite(value) for value in self.means.values())
+            and all(math.isfinite(value) for value in self.stds.values())
+        )
 
     def save(self, path: str | Path) -> None:
         if not self.is_finite():
@@ -40,6 +44,7 @@ class Model:
         data = {
             "weights": self.weights,
             "means": self.means,
+            "stds": self.stds,
             "metadata": asdict(self.metadata),
         }
 
@@ -69,13 +74,16 @@ class Model:
             metadata = TrainingMetadata(**data.get("metadata", {}))
 
             model = cls(
-                weights=float(data["weights"]),
-                means=float(data["means"]),
+                weights={
+                    house: [float(value) for value in values]
+                    for house, values in data["weights"].items()
+                },
+                means={column: float(value) for column, value in data["means"].items()},
+                stds={column: float(value) for column, value in data["stds"].items()},
                 metadata=metadata,
             )
 
-        except (json.JSONDecodeError, KeyError, TypeError,
-                ValueError, OSError) as error:
+        except (json.JSONDecodeError, KeyError, TypeError, ValueError, OSError) as error:
             raise ValueError(f"Invalid model file {path}: {error}") from error
 
         if not model.is_finite():
