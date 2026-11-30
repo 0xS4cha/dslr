@@ -1,11 +1,10 @@
 path:
-  dataset_path: "data/data.csv"
+  dataset_path: "data/datasets/dataset_train.csv"
   model_path: "data/model.json"
 
 training:
   learning_rate: 0.1
-  iterations: 10
+  iterations: 2000
   hand_default: 0.5
-  learning_rate: 0.1
-  optimizer: "sgd"
+  optimizer: "batch"
   seed: 42
