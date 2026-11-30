@@ -11,7 +11,6 @@ from .preprocess_data import Preprocessor
 def sigmoid(z: np.ndarray) -> np.ndarray:
     return 1.0 / (1.0 + np.exp(-np.clip(z, -500, 500)))
 
-
 def gradient_descent(model: Model, df: pl.DataFrame) -> dict[str, list[float]]:
     meta = model.metadata
     X = df.select(meta.columns).to_numpy()
@@ -26,7 +25,6 @@ def gradient_descent(model: Model, df: pl.DataFrame) -> dict[str, list[float]]:
             w -= meta.learning_rate * (X.T @ (predictions - y)) / len(X)
         weights[house] = w.tolist()
     return weights
-
 
 def stochastic_gradient_descent(
     model: Model,
@@ -75,8 +73,6 @@ def fit(
     else:
         raise ValueError(f"Unknown optimizer: {optimizer}")
     return model
-
-    
 
 def run_train(args: argparse.Namespace) -> None:
     config = load_config(args.config)

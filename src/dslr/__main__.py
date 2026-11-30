@@ -5,7 +5,27 @@ from pathlib import Path
 from .config import DEFAULT_CONFIG_PATH
 from .predict import run_predict
 from .train import run_train
+from .describe import run_describe
 
+def describe():
+    import sys
+    sys.argv.insert(1, "describe")
+    main()
+
+def histogram():
+    import sys
+    sys.argv.insert(1, "histogram")
+    main()
+
+def scatter_plot():
+    import sys
+    sys.argv.insert(1, "scatter_plot")
+    main()
+
+def pair_plot():
+    import sys
+    sys.argv.insert(1, "pair_plot")
+    main()
 
 def positive_float(raw: str) -> float:
     try:
@@ -48,6 +68,17 @@ def build_parser() -> argparse.ArgumentParser:
     predict.add_argument("--data", type=Path, help="dataset of test")
     predict.set_defaults(func=run_predict)
 
+    describe = sub.add_parser("describe", help="")
+    describe.set_defaults(func=run_describe)
+
+    histogram = sub.add_parser("histogram", help="")
+    histogram.set_defaults(func=run_describe)
+
+    scatter_plot = sub.add_parser("scatter_plot", help="")
+    scatter_plot.set_defaults(func=run_describe)
+
+    pair_plot = sub.add_parser("pair_plot", help="")
+    pair_plot.set_defaults(func=run_describe)
     return parser
 
 
@@ -61,7 +92,6 @@ def main() -> None:
         sys.exit(1)
     except KeyboardInterrupt:
         sys.exit(130)
-
 
 if __name__ == "__main__":
     main()
