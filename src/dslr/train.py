@@ -13,6 +13,7 @@ def sigmoid(z: np.ndarray) -> np.ndarray:
 
 def gradient_descent(model: Model, df: pl.DataFrame) -> dict[str, list[float]]:
     meta = model.metadata
+    config = load_config(args.config)
     X = df.select(meta.columns).to_numpy()
     X = np.column_stack([np.ones(X.shape[0]), X])
     labels = df["Hogwarts House"].cast(pl.String).to_numpy()
