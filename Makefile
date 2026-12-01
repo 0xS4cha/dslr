@@ -3,7 +3,7 @@ CONFIG     := config/default.yaml
 MODEL      := data/model.json
 TRAIN_DATA := data/datasets/dataset_train.csv
 TEST_DATA  := data/datasets/dataset_test.csv
-PREDICTION := houses.csv
+PREDICTION := data/houses.csv
 
 all: install
 
@@ -26,7 +26,7 @@ train:
 	$(RUN) train --config $(CONFIG)
 
 predict:
-	$(RUN) predict --config $(CONFIG) --model $(MODEL) --data $(TEST_DATA)
+	$(RUN) predict --config $(CONFIG) --model $(MODEL) --dataset $(TEST_DATA) --dest $(PREDICTION)
 
 clean:
 	find . -type d -name __pycache__ -not -path './.venv/*' -exec rm -rf {} +

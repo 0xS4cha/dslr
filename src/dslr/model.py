@@ -28,6 +28,17 @@ class Model:
         default_factory=TrainingMetadata
     )
 
+    def predict(self, data) -> str:
+        pass
+        # df = pd.read_csv(path)
+        # X = df[self.metadata.columns].fillna(mean)
+        # X = ((X - mean) / std).to_numpy()
+        # X = np.hstack([np.ones((len(X), 1)), X])
+
+        # scores = np.column_stack([sigmoid(X @ weights[h]) for h in self.metadata.houses])
+        # df["Hogwarts House"] = [HOUSES[k] for k in scores.argmax(axis=1)]
+        # return df[["Index", "Hogwarts House"]]
+
     def is_finite(self) -> bool:
         return (
             all(math.isfinite(value) for values in self.weights.values() for value in values)
