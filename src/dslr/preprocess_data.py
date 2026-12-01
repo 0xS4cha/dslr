@@ -55,14 +55,14 @@ class Preprocessor(Dataset):
             self.stds[c] = stats.std(values) or 1.0
         return self
 
-    def transform(self, df: pl.DataFrame, hand_default: float) -> pl.DataFrame:
+    def transform(self, df: pl.DataFrame, hand_default: float, impute: bool) -> pl.DataFrame:
         if not self.means:
             raise RuntimeError(
                 "Preprocessor must be fitted before calling transform()."
             )
 
         scaled = [
-            ((pl.col(c).fill_null(self.means[c]) - self.means[c]) / self.stds[c])
+            ((_scale_column(c, impute) - self.means[c]) / self.stds[c])
             .cast(pl.Float64)
             .alias(c)
             for c in self.feature_cols
@@ -76,8 +76,13 @@ class Preprocessor(Dataset):
         keep = [pl.col(HOUSE_COL)] if HOUSE_COL in df.columns else []
         return df.select(keep + scaled + [hand])
 
-    def fit_transform(self, df: pl.DataFrame, hand_default) -> pl.DataFrame:
-        return self.fit(df).transform(df, hand_default)
+    def _scale_column(self, c: str, impute: bool) -> pl.Expr:
+        if impute:
+            return pl.col(c).fill_null(self.means[c])
+        return pl.col(c)
+
+    def fit_transform(self, df: pl.DataFrame, hand_default: float, impute: bool) -> pl.DataFrame:
+        return self.fit(df).transform(df, hand_default, impute)
 
     def get_houses(self, df: pl.DataFrame) -> list[str]:
         return sorted(df[HOUSE_COL].cast(pl.String).drop_nulls().unique().to_list())
