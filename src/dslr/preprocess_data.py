@@ -88,7 +88,7 @@ class Preprocessor:
         ]
         hand = (
             pl.col(HAND_COL)
-            .cast(pl.String )
+            .cast(pl.String)
             .replace_strict(HAND_ENCODING, default=hand_default, return_dtype=pl.Float64)
             .alias(HAND_COL)
         )
