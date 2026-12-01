@@ -28,6 +28,7 @@ SCHEMA = {
 
 FEATURE_COLS = [
     "Arithmancy",
+    "Astronomy",
     "Herbology",
     "Defense Against the Dark Arts",
     "Divination",
