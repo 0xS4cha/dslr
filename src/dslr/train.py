@@ -57,6 +57,7 @@ def fit(
     iterations: int,
     optimizer: str = "batch",
     dataset_path: str | None = None,
+    hand_default: float = 0.5,
 ) -> Model:
     metadata = TrainingMetadata(
         houses=houses,
@@ -66,6 +67,7 @@ def fit(
         learning_rate=learning_rate,
         iterations=iterations,
         optimizer=optimizer,
+        hand_default=hand_default,
     )
     model = Model(means=means, stds=stds, metadata=metadata)
     if optimizer == "batch":
@@ -105,5 +107,6 @@ def run_train(args: argparse.Namespace) -> None:
         iterations,
         optimizer,
         str(dataset_path),
+        hand_default,
     )
     model.save(model_path)

@@ -5,7 +5,7 @@ import json
 import math
 import os
 
-from polars import DataFrame
+import numpy as np
 
 
 @dataclass
@@ -17,6 +17,7 @@ class TrainingMetadata:
     learning_rate: float | None = None
     iterations: int | None = None
     optimizer: str | None = None
+    hand_default: float = 0.5
 
 
 @dataclass
@@ -28,16 +29,12 @@ class Model:
         default_factory=TrainingMetadata
     )
 
-    def predict(self, data) -> str:
-        pass
-        # df = pd.read_csv(path)
-        # X = df[self.metadata.columns].fillna(mean)
-        # X = ((X - mean) / std).to_numpy()
-        # X = np.hstack([np.ones((len(X), 1)), X])
-
-        # scores = np.column_stack([sigmoid(X @ weights[h]) for h in self.metadata.houses])
-        # df["Hogwarts House"] = [HOUSES[k] for k in scores.argmax(axis=1)]
-        # return df[["Index", "Hogwarts House"]]
+    def predict(self, X: np.ndarray) -> list[str]:
+        houses = self.metadata.houses
+        X = np.column_stack([np.ones(len(X)), X])
+        W = np.column_stack([self.weights[h] for h in houses])
+        scores = X @ W
+        return [houses[i] for i in scores.argmax(axis=1)]
 
     def is_finite(self) -> bool:
         return (

@@ -1,5 +1,6 @@
 path:
   dataset_path: "data/datasets/dataset_train.csv"
+  test_dataset_path: "data/datasets/dataset_test.csv"
   model_path: "data/model.json"
   prediction_path: "data/houses.csv"
 
