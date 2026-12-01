@@ -18,10 +18,7 @@ def mean(values: Iterable[float | None]) -> float:
     n = count(data)
     if n == 0:
         raise ValueError("mean of an empty sequence")
-    total = 0.0
-    for v in data:
-        total += v
-    return total / n
+    return math.fsum(data) / n
 
 
 def std(values: Iterable[float | None]) -> float:
