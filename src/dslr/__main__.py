@@ -68,7 +68,8 @@ def build_parser() -> argparse.ArgumentParser:
     predict = sub.add_parser("predict", help="predict the Hogwarts house of each student")
     predict.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
     predict.add_argument("--model", type=Path, help="model file to load")
-    predict.add_argument("--data", type=Path, help="dataset of test")
+    predict.add_argument("--dataset", type=Path, help="dataset of test")
+    predict.add_argument("--dest", type=Path, help="where to save the model")
     predict.set_defaults(func=run_predict)
 
     commands = (

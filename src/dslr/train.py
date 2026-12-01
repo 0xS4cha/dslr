@@ -5,7 +5,7 @@ import polars as pl
 from .utils import _pick
 from .config import load_config
 from .model import Model, TrainingMetadata
-from .preprocess_data import Preprocessor
+from .preprocess_data import Preprocessor, SCHEMA
 
 
 def sigmoid(z: np.ndarray) -> np.ndarray:
@@ -89,7 +89,7 @@ def run_train(args: argparse.Namespace) -> None:
         raise ValueError(f"Unknown optimizer: {optimizer}")
 
     prep = Preprocessor()
-    train_df = prep.load_data(dataset_path).drop_nulls("Hogwarts House")
+    train_df = prep.load_data(SCHEMA, dataset_path).drop_nulls("Hogwarts House")
     train_scaled = prep.fit_transform(train_df, hand_default)
     houses = prep.get_houses(train_df)
     columns = prep.get_feature_columns(train_scaled)

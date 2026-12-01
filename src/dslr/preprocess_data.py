@@ -2,6 +2,7 @@ import polars as pl
 from pathlib import Path
 
 from . import stats
+from .dataset import Dataset
 
 
 SCHEMA = {
@@ -26,43 +27,24 @@ SCHEMA = {
     "Flying": pl.Float64
 }
 
-FEATURE_COLS = [
-    "Arithmancy",
-    "Herbology",
-    "Defense Against the Dark Arts",
-    "Divination",
-    "Muggle Studies",
-    "Ancient Runes",
-    "History of Magic",
-    "Transfiguration",
-    "Potions",
-    "Care of Magical Creatures",
-    "Charms",
-    "Flying"
-]
-
 HAND_COL = "Best Hand"
 HOUSE_COL = "Hogwarts House"
 HAND_ENCODING = {"Left": 0.0, "Right": 1.0}
 
 
-class Preprocessor:
+class Preprocessor(Dataset):
     def __init__(
         self,
         schema: dict[str, pl.DataType] = SCHEMA,
-        feature_cols: list[str] = FEATURE_COLS,
+        feature_cols: list[str] = [
+            k for k, v in SCHEMA.items()
+            if v == pl.Float64
+        ],
     ) -> None:
         self.schema = schema
         self.feature_cols = feature_cols
         self.means: dict[str, float] = {}
         self.stds: dict[str, float] = {}
-
-    def load_data(self, path: Path) -> pl.DataFrame:
-        return pl.read_csv(
-            path,
-            schema_overrides=self.schema,
-            try_parse_dates=True,
-        )
 
     def fit(self, df: pl.DataFrame) -> "Preprocessor":
         for c in self.feature_cols:

@@ -11,6 +11,7 @@ DEFAULT_CONFIG_PATH = Path("config/default.yaml")
 class PathConfig:
     dataset_path: str = "data/datasets/dataset_train.csv"
     model_path: str = "data/model.json"
+    prediction_path: str = "data/houses.csv"
 
 
 @dataclass

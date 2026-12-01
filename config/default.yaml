@@ -1,6 +1,7 @@
 path:
   dataset_path: "data/datasets/dataset_train.csv"
   model_path: "data/model.json"
+  prediction_path: "data/houses.csv"
 
 training:
   learning_rate: 0.1
