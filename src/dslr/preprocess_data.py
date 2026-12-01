@@ -62,7 +62,7 @@ class Preprocessor(Dataset):
             )
 
         scaled = [
-            ((_scale_column(c, impute) - self.means[c]) / self.stds[c])
+            ((self._scale_column(c, impute) - self.means[c]) / self.stds[c])
             .cast(pl.Float64)
             .alias(c)
             for c in self.feature_cols

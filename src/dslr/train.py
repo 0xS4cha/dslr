@@ -90,7 +90,7 @@ def run_train(args: argparse.Namespace) -> None:
 
     prep = Preprocessor()
     train_df = prep.load_data(SCHEMA, dataset_path).drop_nulls("Hogwarts House")
-    train_scaled = prep.fit_transform(train_df, hand_default, true)
+    train_scaled = prep.fit_transform(train_df, hand_default, True)
     houses = prep.get_houses(train_df)
     columns = prep.get_feature_columns(train_scaled)
 
