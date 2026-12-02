@@ -32,7 +32,24 @@ def run_histogram(args: argparse.Namespace) -> None:
 
 
 def run_scatter_plot(args: argparse.Namespace) -> None:
-    raise NotImplementedError("scatter_plot is not implemented yet")
+    config = load_config(args.config)
+    hand_default = _pick(args.hand_default, config.training.hand_default)
+
+    prep = Preprocessor()
+    df = prep.load_data(SCHEMA, args.dataset)
+    scaled = prep.fit_transform(df, hand_default, True)
+
+    courses = scaled.drop(HAND_COL).drop(HOUSE_COL)
+    corr = courses.corr()
+
+    fig = px.imshow(
+        corr.to_numpy(),
+        x=courses.columns,
+        y=courses.columns,
+        zmin=-1, zmax=1,
+        color_continuous_scale="RdBu_r",
+    )
+    fig.show()
 
 
 def run_pair_plot(args: argparse.Namespace) -> None:
