@@ -8,7 +8,7 @@ from rich.console import Console
 from rich.table import Table
 
 from . import stats
-from .preprocess_data import Preprocessor
+from .preprocess_data import SCHEMA, Preprocessor
 
 Stat = Callable[[list[float | None]], float]
 
@@ -98,5 +98,5 @@ def render(summary: Summary, style: TableStyle, console: Console) -> None:
 
 
 def run_describe(args: argparse.Namespace) -> None:
-    df = Preprocessor().load_data(args.dataset)
+    df = Preprocessor.load_data(SCHEMA, args.dataset)
     render(describe_frame(df, DescribeConfig()), TableStyle(), Console())
