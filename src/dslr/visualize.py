@@ -67,7 +67,19 @@ def run_scatter_plot(args: argparse.Namespace) -> None:
 
 
 def run_pair_plot(args: argparse.Namespace) -> None:
-    raise NotImplementedError("pair_plot is not implemented yet")
+    scaled = _get_scaled_df(args, False)
+
+    wide = scaled.drop(HAND_COL)
+    features = [c for c in wide.columns if c != HOUSE_COL]
+
+    fig = px.scatter_matrix(
+        wide,
+        dimensions=features,
+        color=HOUSE_COL,
+        opacity=0.5,
+    )
+    fig.update_traces(diagonal_visible=False, showupperhalf=False, marker_size=3)
+    fig.show()
 
 def _get_scaled_df(args: argparse.Namespace, impute: bool) -> pl.DataFrame:
     config = load_config(args.config)
