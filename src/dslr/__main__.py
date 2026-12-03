@@ -101,6 +101,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     for name, help_text, func in commands:
         command = sub.add_parser(name, help=help_text)
+        command.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
+        command.add_argument("--hand_default", type=float)
         command.add_argument("dataset", type=Path, help="dataset CSV")
         command.set_defaults(func=func)
     return parser

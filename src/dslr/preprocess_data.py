@@ -71,7 +71,7 @@ class Preprocessor(Dataset):
             self.stds[c] = stats.std(values) or 1.0
         return self
 
-    def transform(self, df: pl.DataFrame) -> pl.DataFrame:
+    def transform(self, df: pl.DataFrame, hand_default: float, impute: bool) -> pl.DataFrame:
         if self.numeric_features and not self.means:
             raise RuntimeError(
                 "Preprocessor must be fitted before calling transform()."
@@ -87,14 +87,20 @@ class Preprocessor(Dataset):
                 )
             else:
                 exprs.append(
-                    ((pl.col(c).fill_null(self.means[c]) - self.means[c]) / self.stds[c])
+                    ((self._scale_column(c, impute) - self.means[c]) / self.stds[c])
                     .cast(pl.Float64)
                     .alias(c)
                 )
         return df.select(exprs)
 
-    def fit_transform(self, df: pl.DataFrame) -> pl.DataFrame:
-        return self.fit(df).transform(df)
+    
+    def _scale_column(self, c: str, impute: bool) -> pl.Expr:
+        if impute:
+            return pl.col(c).fill_null(self.means[c])
+        return pl.col(c)
+    
+    def fit_transform(self, df: pl.DataFrame, hand_default) -> pl.DataFrame:
+        return self.fit(df).transform(df, hand_default)
 
     @staticmethod
     def get_houses(df: pl.DataFrame) -> list[str]:

@@ -103,5 +103,5 @@ def render(summary: Summary, style: TableStyle, console: Console) -> None:
 
 
 def run_describe(args: argparse.Namespace) -> None:
-    df = Preprocessor.load_data(SCHEMA, args.dataset)
+    df = Preprocessor().load_data(SCHEMA, args.dataset)
     render(describe_frame(df, DescribeConfig()), TableStyle(), Console())
