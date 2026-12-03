@@ -17,12 +17,8 @@ def run_predict(args: argparse.Namespace) -> None:
 
     model = Model.load(model_path)
 
-    prep = Preprocessor(feature_cols=list(model.means))
-    prep.means, prep.stds = model.means, model.stds
-    df = prep.load_data(SCHEMA, dataset_path)
-    scaled = prep.transform(df, model.metadata.hand_default)
-
-    X = scaled.select(model.metadata.columns).to_numpy()
+    df = Preprocessor.load_data(SCHEMA, dataset_path)
+    X = model.preprocessor().transform(df).to_numpy()
     out = pl.DataFrame({"Index": df["Index"], "Hogwarts House": model.predict(X)})
 
     prediction_path.parent.mkdir(parents=True, exist_ok=True)

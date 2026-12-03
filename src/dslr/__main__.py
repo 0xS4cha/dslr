@@ -50,6 +50,16 @@ def positive_int(raw: str) -> int:
     return value
 
 
+def ratio(raw: str) -> float:
+    try:
+        value = float(raw)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid number: {raw!r}") from None
+    if not 0 <= value < 1:
+        raise argparse.ArgumentTypeError(f"must be in [0, 1[, got {raw!r}")
+    return value
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="dslr")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -59,10 +69,13 @@ def build_parser() -> argparse.ArgumentParser:
     train.add_argument("--dataset", type=Path, help="dataset CSV")
     train.add_argument("--dest", type=Path, help="where to save the model")
     train.add_argument("--learning-rate", type=positive_float)
-    train.add_argument("--iterations", type=positive_int)
+    train.add_argument("--iterations", type=positive_int, help="batch GD steps")
+    train.add_argument("--epochs", type=positive_int, help="sgd / minibatch passes")
+    train.add_argument("--batch-size", type=positive_int, help="minibatch size")
+    train.add_argument("--val-split", type=ratio, help="hold-out ratio, 0 to disable")
     train.add_argument("--seed", type=positive_int)
     train.add_argument("--hand_default", type=float)
-    train.add_argument("--optimizer", choices=("batch", "sgd"))
+    train.add_argument("--optimizer", choices=("batch", "sgd", "minibatch"))
     train.set_defaults(func=run_train)
 
     predict = sub.add_parser("predict", help="predict the Hogwarts house of each student")

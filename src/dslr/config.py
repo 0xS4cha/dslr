@@ -15,10 +15,27 @@ class PathConfig:
     prediction_path: str = "data/houses.csv"
 
 
+DEFAULT_FEATURES = [
+    "Astronomy",
+    "Herbology",
+    "Divination",
+    "Muggle Studies",
+    "Ancient Runes",
+    "History of Magic",
+    "Transfiguration",
+    "Charms",
+    "Flying",
+]
+
+
 @dataclass
 class TrainingConfig:
+    features: list[str] = field(default_factory=lambda: list(DEFAULT_FEATURES))
     learning_rate: float = 0.1
     iterations: int = 2000
+    epochs: int = 20
+    batch_size: int = 32
+    val_split: float = 0.2
     optimizer: str = "batch"
     hand_default: float = 0.5
     seed: int = 42

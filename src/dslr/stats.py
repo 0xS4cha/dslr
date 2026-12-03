@@ -102,3 +102,15 @@ def skewness(values: Iterable[float | None]) -> float:
         total += ((v - mu) / s) ** 3
     return total * n / ((n - 1) * (n - 2))
 
+
+def accuracy(y_true: Iterable[str], y_pred: Iterable[str]) -> float:
+    true, pred = list(y_true), list(y_pred)
+    if len(true) != len(pred):
+        raise ValueError("y_true and y_pred must have the same length")
+    if not true:
+        raise ValueError("accuracy of an empty sequence")
+    correct = 0
+    for t, p in zip(true, pred):
+        if t == p:
+            correct += 1
+    return correct / len(true)
