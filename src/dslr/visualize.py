@@ -3,6 +3,7 @@ import polars as pl
 import plotly.express as px
 import numpy as np
 from itertools import combinations
+from scipy.stats import ks_2samp
 
 from .utils import _pick
 from .config import load_config
@@ -11,20 +12,33 @@ from .preprocess_data import Preprocessor, SCHEMA, HOUSE_COL, HAND_COL
 
 def run_histogram(args: argparse.Namespace) -> None:
     scaled = _get_scaled_df(args, False)
-
+    courses = scaled.drop(HAND_COL).drop(HOUSE_COL)
     long = scaled.drop(HAND_COL).unpivot(index=HOUSE_COL, variable_name="Course", value_name="Score")
+    houses = long[HOUSE_COL].drop_nulls().unique().to_list()
+
+    full_res = {}
+    for col in courses.columns:
+        col_res = []
+        for h1, h2 in combinations(houses, 2):
+            course = long.filter(pl.col("Course") == col).drop_nulls("Score")
+            a = course.filter(pl.col(HOUSE_COL) == h1)["Score"].to_numpy()
+            b = course.filter(pl.col(HOUSE_COL) == h2)["Score"].to_numpy()
+            ks = ks_2samp(a, b)
+            col_res.append(ks.statistic)
+        full_res[col] = max(col_res)
+
+    best_course = min(full_res, key=full_res.get)
+
 
     fig = px.histogram(
-        long,
+        long.filter(pl.col("Course") == best_course),
         x="Score",
-        color=HOUSE_COL,
-        facet_col="Course",
-        facet_col_wrap=4,
+        color=HOUSE_COL, 
         barmode="overlay",
         opacity=0.5,
         histnorm="percent",
+        title=f"The course that has the most homogeneous score distribution across the four houses is {best_course}.",
     )
-    fig.update_xaxes(matches=None, showticklabels=True)
     fig.show()
 
 
@@ -47,6 +61,7 @@ def run_scatter_plot(args: argparse.Namespace) -> None:
         scaled,
         x=best_pair[0],
         y=best_pair[1],
+        title=f"The pair of courses that are the most similar is {best_pair[0]} / {best_pair[1]}.",
     )
     fig.show()
 
