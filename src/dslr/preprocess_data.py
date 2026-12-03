@@ -71,7 +71,7 @@ class Preprocessor(Dataset):
             self.stds[c] = stats.std(values) or 1.0
         return self
 
-    def transform(self, df: pl.DataFrame, hand_default: float, impute: bool) -> pl.DataFrame:
+    def transform(self, df: pl.DataFrame, impute: bool) -> pl.DataFrame:
         if self.numeric_features and not self.means:
             raise RuntimeError(
                 "Preprocessor must be fitted before calling transform()."

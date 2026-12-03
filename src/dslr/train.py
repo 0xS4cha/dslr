@@ -84,7 +84,7 @@ def stratified_split(
 
 def fit(df: pl.DataFrame, meta: TrainingMetadata) -> tuple[Model, dict[str, float]]:
     prep = Preprocessor(meta.columns, meta.hand_default).fit(df)
-    X = with_bias(prep.transform(df).to_numpy())
+    X = with_bias(prep.transform(df, True).to_numpy())
     labels = df[HOUSE_COL].cast(pl.String).to_numpy()
     rng = np.random.default_rng(meta.seed)
     optimize = make_optimizer(meta)
@@ -102,7 +102,7 @@ def fit(df: pl.DataFrame, meta: TrainingMetadata) -> tuple[Model, dict[str, floa
 
 
 def evaluate(model: Model, df: pl.DataFrame) -> float:
-    X = model.preprocessor().transform(df).to_numpy()
+    X = model.preprocessor().transform(df, True).to_numpy()
     return stats.accuracy(df[HOUSE_COL].cast(pl.String).to_list(), model.predict(X))
 
 
