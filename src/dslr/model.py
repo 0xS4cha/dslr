@@ -1,4 +1,3 @@
-
 from pathlib import Path
 from dataclasses import dataclass, field, asdict
 import json
@@ -6,6 +5,8 @@ import math
 import os
 
 import numpy as np
+
+from .preprocess_data import Preprocessor
 
 
 @dataclass
@@ -16,8 +17,13 @@ class TrainingMetadata:
     seed: int | None = None
     learning_rate: float | None = None
     iterations: int | None = None
+    epochs: int | None = None
+    batch_size: int | None = None
     optimizer: str | None = None
     hand_default: float = 0.5
+    val_split: float | None = None
+    train_accuracy: float | None = None
+    val_accuracy: float | None = None
 
 
 @dataclass
@@ -28,6 +34,11 @@ class Model:
     metadata: TrainingMetadata = field(
         default_factory=TrainingMetadata
     )
+
+    def preprocessor(self) -> Preprocessor:
+        prep = Preprocessor(self.metadata.columns, self.metadata.hand_default)
+        prep.means, prep.stds = dict(self.means), dict(self.stds)
+        return prep
 
     def predict(self, X: np.ndarray) -> list[str]:
         houses = self.metadata.houses
@@ -81,8 +92,6 @@ class Model:
                 data = json.load(file)
 
             metadata_data = data.get("metadata", {})
-            if "epochs" in metadata_data and "iterations" not in metadata_data:
-                metadata_data["iterations"] = metadata_data.pop("epochs")
             metadata = TrainingMetadata(**metadata_data)
 
             model = cls(

@@ -1,113 +1,152 @@
 import argparse
+from collections.abc import Callable
+
 import numpy as np
 import polars as pl
 
+from . import stats
 from .utils import _pick
 from .config import load_config
 from .model import Model, TrainingMetadata
-from .preprocess_data import Preprocessor, SCHEMA
+from .preprocess_data import HOUSE_COL, Preprocessor, SCHEMA
+
+OPTIMIZERS = ("batch", "sgd", "minibatch")
+
+Optimizer = Callable[[np.ndarray, np.ndarray, np.ndarray, np.random.Generator], np.ndarray]
 
 
 def sigmoid(z: np.ndarray) -> np.ndarray:
     return 1.0 / (1.0 + np.exp(-np.clip(z, -500, 500)))
 
-def gradient_descent(model: Model, df: pl.DataFrame) -> dict[str, list[float]]:
-    meta = model.metadata
-    config = load_config(args.config)
-    X = df.select(meta.columns).to_numpy()
-    X = np.column_stack([np.ones(X.shape[0]), X])
-    labels = df["Hogwarts House"].cast(pl.String).to_numpy()
-    weights: dict[str, list[float]] = {}
-    for house in meta.houses:
-        y = (labels == house).astype(float)
-        w = np.zeros(X.shape[1])
-        for _ in range(meta.iterations):
-            predictions = sigmoid(X @ w)
-            w -= meta.learning_rate * (X.T @ (predictions - y)) / len(X)
-        weights[house] = w.tolist()
-    return weights
 
-def stochastic_gradient_descent(
-    model: Model,
-    df: pl.DataFrame,
-) -> dict[str, list[float]]:
-    meta = model.metadata
+def cost(X: np.ndarray, y: np.ndarray, w: np.ndarray) -> float:
+    h = np.clip(sigmoid(X @ w), 1e-15, 1 - 1e-15)
+    return float(-(y @ np.log(h) + (1 - y) @ np.log(1 - h)) / len(y))
+
+
+def gradient(X: np.ndarray, y: np.ndarray, w: np.ndarray) -> np.ndarray:
+    return X.T @ (sigmoid(X @ w) - y) / len(y)
+
+
+def batch_gd(learning_rate: float, iterations: int) -> Optimizer:
+    def run(X, y, w, rng):
+        for _ in range(iterations):
+            w -= learning_rate * gradient(X, y, w)
+        return w
+    return run
+
+
+def minibatch_gd(learning_rate: float, epochs: int, batch_size: int) -> Optimizer:
+    def run(X, y, w, rng):
+        for _ in range(epochs):
+            order = rng.permutation(len(X))
+            for start in range(0, len(X), batch_size):
+                idx = order[start : start + batch_size]
+                w -= learning_rate * gradient(X[idx], y[idx], w)
+        return w
+    return run
+
+
+def sgd(learning_rate: float, epochs: int) -> Optimizer:
+    return minibatch_gd(learning_rate, epochs, batch_size=1)
+
+
+def make_optimizer(meta: TrainingMetadata) -> Optimizer:
+    if meta.optimizer == "batch":
+        return batch_gd(meta.learning_rate, meta.iterations)
+    if meta.optimizer == "sgd":
+        return sgd(meta.learning_rate, meta.epochs)
+    if meta.optimizer == "minibatch":
+        return minibatch_gd(meta.learning_rate, meta.epochs, meta.batch_size)
+    raise ValueError(f"Unknown optimizer: {meta.optimizer} (allowed: {', '.join(OPTIMIZERS)})")
+
+
+def with_bias(X: np.ndarray) -> np.ndarray:
+    return np.column_stack([np.ones(len(X)), X])
+
+
+def stratified_split(
+    df: pl.DataFrame, val_ratio: float, seed: int | None
+) -> tuple[pl.DataFrame, pl.DataFrame]:
+    if not 0 < val_ratio < 1:
+        raise ValueError(f"val_split must be in ]0, 1[, got {val_ratio}")
+    rng = np.random.default_rng(seed)
+    labels = df[HOUSE_COL].cast(pl.String).to_numpy()
+    val_idx: list[int] = []
+    for house in sorted(set(labels)):
+        rows = np.flatnonzero(labels == house)
+        rng.shuffle(rows)
+        val_idx.extend(rows[: round(len(rows) * val_ratio)].tolist())
+    is_val = np.zeros(len(df), dtype=bool)
+    is_val[val_idx] = True
+    return df.filter(~pl.Series(is_val)), df.filter(pl.Series(is_val))
+
+
+def fit(df: pl.DataFrame, meta: TrainingMetadata) -> tuple[Model, dict[str, float]]:
+    prep = Preprocessor(meta.columns, meta.hand_default).fit(df)
+    X = with_bias(prep.transform(df).to_numpy())
+    labels = df[HOUSE_COL].cast(pl.String).to_numpy()
     rng = np.random.default_rng(meta.seed)
-    X = df.select(meta.columns).to_numpy()
-    X = np.column_stack([np.ones(X.shape[0]), X])
-    labels = df["Hogwarts House"].cast(pl.String).to_numpy()
+    optimize = make_optimizer(meta)
+
     weights: dict[str, list[float]] = {}
+    costs: dict[str, float] = {}
     for house in meta.houses:
         y = (labels == house).astype(float)
-        w = np.zeros(X.shape[1])
-        for index in rng.integers(0, len(X), size=meta.iterations):
-            prediction = sigmoid(X[index] @ w)
-            w -= meta.learning_rate * (prediction - y[index]) * X[index]
+        w = optimize(X, y, np.zeros(X.shape[1]), rng)
         weights[house] = w.tolist()
-    return weights
+        costs[house] = cost(X, y, w)
+
+    model = Model(weights=weights, means=prep.means, stds=prep.stds, metadata=meta)
+    return model, costs
 
 
-def fit(
-    df: pl.DataFrame,
-    houses: list[str],
-    columns: list[str],
-    means: dict[str, float],
-    stds: dict[str, float],
-    learning_rate: float,
-    seed: int,
-    iterations: int,
-    optimizer: str = "batch",
-    dataset_path: str | None = None,
-    hand_default: float = 0.5,
-) -> Model:
-    metadata = TrainingMetadata(
-        houses=houses,
-        columns=columns,
-        dataset_path=dataset_path,
-        seed=seed,
-        learning_rate=learning_rate,
-        iterations=iterations,
-        optimizer=optimizer,
-        hand_default=hand_default,
-    )
-    model = Model(means=means, stds=stds, metadata=metadata)
-    if optimizer == "batch":
-        model.weights = gradient_descent(model, df)
-    elif optimizer == "sgd":
-        model.weights = stochastic_gradient_descent(model, df)
-    else:
-        raise ValueError(f"Unknown optimizer: {optimizer}")
-    return model
+def evaluate(model: Model, df: pl.DataFrame) -> float:
+    X = model.preprocessor().transform(df).to_numpy()
+    return stats.accuracy(df[HOUSE_COL].cast(pl.String).to_list(), model.predict(X))
+
 
 def run_train(args: argparse.Namespace) -> None:
     config = load_config(args.config)
+    t = config.training
     model_path = _pick(args.dest, config.path.model_path)
     dataset_path = _pick(args.dataset, config.path.dataset_path)
-    learning_rate = _pick(args.learning_rate, config.training.learning_rate)
-    iterations = _pick(args.iterations, config.training.iterations)
-    seed = _pick(args.seed, config.training.seed)
-    hand_default = _pick(args.hand_default, config.training.hand_default)
-    optimizer = _pick(args.optimizer, config.training.optimizer)
-    if optimizer not in {"batch", "sgd"}:
-        raise ValueError(f"Unknown optimizer: {optimizer}")
+    optimizer = _pick(args.optimizer, t.optimizer)
+    if optimizer not in OPTIMIZERS:
+        raise ValueError(f"Unknown optimizer: {optimizer} (allowed: {', '.join(OPTIMIZERS)})")
+    val_split = _pick(args.val_split, t.val_split)
 
-    prep = Preprocessor()
-    train_df = prep.load_data(SCHEMA, dataset_path).drop_nulls("Hogwarts House")
-    train_scaled = prep.fit_transform(train_df, hand_default, True)
-    houses = prep.get_houses(train_df)
-    columns = prep.get_feature_columns(train_scaled)
-
-    model = fit(
-        train_scaled,
-        houses,
-        columns,
-        prep.means,
-        prep.stds,
-        learning_rate,
-        seed,
-        iterations,
-        optimizer,
-        str(dataset_path),
-        hand_default,
+    df = Preprocessor.load_data(SCHEMA, dataset_path).drop_nulls(HOUSE_COL)
+    meta = TrainingMetadata(
+        houses=Preprocessor.get_houses(df),
+        columns=list(t.features),
+        dataset_path=str(dataset_path),
+        seed=_pick(args.seed, t.seed),
+        learning_rate=_pick(args.learning_rate, t.learning_rate),
+        iterations=_pick(args.iterations, t.iterations),
+        epochs=_pick(args.epochs, t.epochs),
+        batch_size=_pick(args.batch_size, t.batch_size),
+        optimizer=optimizer,
+        hand_default=_pick(args.hand_default, t.hand_default),
     )
+    print(f"features ({len(meta.columns)}): {', '.join(meta.columns)}")
+    print(f"optimizer: {optimizer}")
+
+    if val_split > 0:
+        train_df, val_df = stratified_split(df, val_split, meta.seed)
+        held_out, _ = fit(train_df, meta)
+        meta.val_split = val_split
+        meta.train_accuracy = evaluate(held_out, train_df)
+        meta.val_accuracy = evaluate(held_out, val_df)
+        print(
+            f"hold-out: {len(train_df)} train / {len(val_df)} validation rows "
+            f"(validation never seen by preprocessing nor training)"
+        )
+        print(f"train accuracy:      {meta.train_accuracy:.4f}")
+        print(f"validation accuracy: {meta.val_accuracy:.4f}")
+
+    model, costs = fit(df, meta)
+    for house, j in costs.items():
+        print(f"final cost {house:<11} {j:.5f}")
     model.save(model_path)
+    print(f"model saved to {model_path}")

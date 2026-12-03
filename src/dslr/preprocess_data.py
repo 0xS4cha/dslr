@@ -1,5 +1,4 @@
 import polars as pl
-from pathlib import Path
 
 from . import stats
 from .dataset import Dataset
@@ -27,27 +26,44 @@ SCHEMA = {
     "Flying": pl.Float64
 }
 
+INDEX_COL = "Index"
 HAND_COL = "Best Hand"
 HOUSE_COL = "Hogwarts House"
 HAND_ENCODING = {"Left": 0.0, "Right": 1.0}
 
+COURSE_COLS = [k for k, v in SCHEMA.items() if v == pl.Float64]
+SELECTABLE_FEATURES = COURSE_COLS + [HAND_COL]
+
+
+def validate_features(features: list[str]) -> list[str]:
+    if not features:
+        raise ValueError("at least one feature must be selected")
+    if len(set(features)) != len(features):
+        raise ValueError(f"duplicate feature in {features}")
+    for f in features:
+        if f in (HOUSE_COL, INDEX_COL):
+            raise ValueError(f"'{f}' cannot be used as a feature (label / identifier)")
+        if f not in SELECTABLE_FEATURES:
+            raise ValueError(
+                f"unknown feature '{f}' (allowed: {', '.join(SELECTABLE_FEATURES)})"
+            )
+    return list(features)
+
 
 class Preprocessor(Dataset):
-    def __init__(
-        self,
-        schema: dict[str, pl.DataType] = SCHEMA,
-        feature_cols: list[str] = [
-            k for k, v in SCHEMA.items()
-            if v == pl.Float64
-        ],
-    ) -> None:
-        self.schema = schema
-        self.feature_cols = feature_cols
+    def __init__(self, features: list[str], hand_default: float = 0.5) -> None:
+        self.features = validate_features(features)
+        self.hand_default = hand_default
         self.means: dict[str, float] = {}
         self.stds: dict[str, float] = {}
 
+    @property
+    def numeric_features(self) -> list[str]:
+        return [f for f in self.features if f != HAND_COL]
+
     def fit(self, df: pl.DataFrame) -> "Preprocessor":
-        for c in self.feature_cols:
+        self.means, self.stds = {}, {}
+        for c in self.numeric_features:
             values = df[c].to_list()
             if stats.count(values) == 0:
                 raise ValueError(f"column '{c}' has no valid value to fit on")
@@ -56,39 +72,36 @@ class Preprocessor(Dataset):
         return self
 
     def transform(self, df: pl.DataFrame, hand_default: float, impute: bool) -> pl.DataFrame:
-        if not self.means:
+        if self.numeric_features and not self.means:
             raise RuntimeError(
                 "Preprocessor must be fitted before calling transform()."
             )
+        exprs = []
+        for c in self.features:
+            if c == HAND_COL:
+                exprs.append(
+                    pl.col(HAND_COL)
+                    .cast(pl.String)
+                    .replace_strict(HAND_ENCODING, default=self.hand_default, return_dtype=pl.Float64)
+                    .alias(HAND_COL)
+                )
+            else:
+                exprs.append(
+                    ((self._scale_column(c, impute) - self.means[c]) / self.stds[c])
+                    .cast(pl.Float64)
+                    .alias(c)
+                )
+        return df.select(exprs)
 
-        scaled = [
-            ((self._scale_column(c, impute) - self.means[c]) / self.stds[c])
-            .cast(pl.Float64)
-            .alias(c)
-            for c in self.feature_cols
-        ]
-        hand = (
-            pl.col(HAND_COL)
-            .cast(pl.String)
-            .replace_strict(HAND_ENCODING, default=hand_default, return_dtype=pl.Float64)
-            .alias(HAND_COL)
-        )
-        keep = [pl.col(HOUSE_COL)] if HOUSE_COL in df.columns else []
-        return df.select(keep + scaled + [hand])
-
+    
     def _scale_column(self, c: str, impute: bool) -> pl.Expr:
         if impute:
             return pl.col(c).fill_null(self.means[c])
         return pl.col(c)
+    
+    def fit_transform(self, df: pl.DataFrame, hand_default) -> pl.DataFrame:
+        return self.fit(df).transform(df, hand_default)
 
-    def fit_transform(self, df: pl.DataFrame, hand_default: float, impute: bool) -> pl.DataFrame:
-        return self.fit(df).transform(df, hand_default, impute)
-
-    def get_houses(self, df: pl.DataFrame) -> list[str]:
+    @staticmethod
+    def get_houses(df: pl.DataFrame) -> list[str]:
         return sorted(df[HOUSE_COL].cast(pl.String).drop_nulls().unique().to_list())
-
-    def get_columns(self, df: pl.DataFrame) -> list[str]:
-        return df.columns
-
-    def get_feature_columns(self, df: pl.DataFrame) -> list[str]:
-        return [c for c in df.columns if c != HOUSE_COL]
