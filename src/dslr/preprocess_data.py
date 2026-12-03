@@ -2,7 +2,7 @@ import polars as pl
 
 from . import stats
 from .dataset import Dataset
-
+from .config import DEFAULT_FEATURES
 
 SCHEMA = {
     "Index": pl.UInt32,
@@ -51,8 +51,8 @@ def validate_features(features: list[str]) -> list[str]:
 
 
 class Preprocessor(Dataset):
-    def __init__(self, features: list[str], hand_default: float = 0.5) -> None:
-        self.features = validate_features(features)
+    def __init__(self, features: list[str] = DEFAULT_FEATURES + [HAND_COL, HOUSE_COL, True], hand_default: float = 0.5) -> None:
+        self.features = features[0:len(features) - 1] if isinstance(features[len(features) - 1], bool) else validate_features(features)
         self.hand_default = hand_default
         self.means: dict[str, float] = {}
         self.stds: dict[str, float] = {}
@@ -64,6 +64,8 @@ class Preprocessor(Dataset):
     def fit(self, df: pl.DataFrame) -> "Preprocessor":
         self.means, self.stds = {}, {}
         for c in self.numeric_features:
+            if c == HOUSE_COL:
+                continue
             values = df[c].to_list()
             if stats.count(values) == 0:
                 raise ValueError(f"column '{c}' has no valid value to fit on")
@@ -84,6 +86,11 @@ class Preprocessor(Dataset):
                     .cast(pl.String)
                     .replace_strict(HAND_ENCODING, default=self.hand_default, return_dtype=pl.Float64)
                     .alias(HAND_COL)
+                )
+            elif c == HOUSE_COL:
+                exprs.append(
+                    pl.col(HOUSE_COL)
+                    .cast(pl.String)
                 )
             else:
                 exprs.append(

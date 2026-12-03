@@ -68,7 +68,7 @@ def run_scatter_plot(args: argparse.Namespace) -> None:
 
 def run_pair_plot(args: argparse.Namespace) -> None:
     scaled = _get_scaled_df(args, False)
-
+    
     wide = scaled.drop(HAND_COL)
     features = [c for c in wide.columns if c != HOUSE_COL]
 
@@ -87,6 +87,6 @@ def _get_scaled_df(args: argparse.Namespace, impute: bool) -> pl.DataFrame:
 
     prep = Preprocessor()
     df = prep.load_data(SCHEMA, args.dataset)
-    scaled = prep.fit_transform(df, hand_default, impute)
+    scaled = prep.fit_transform(df, impute)
 
     return scaled
