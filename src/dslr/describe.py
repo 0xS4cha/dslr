@@ -23,6 +23,11 @@ def _default_stats() -> dict[str, Stat]:
         "50%": lambda v: stats.percentile(v, 50),
         "75%": lambda v: stats.percentile(v, 75),
         "Max": stats.maximum,
+        "Missing": stats.missing,
+        "Var": stats.variance,
+        "Range": stats.value_range,
+        "IQR": stats.iqr,
+        "Skew": stats.skewness,
     }
 
 
