@@ -40,4 +40,4 @@ fclean: clean
 
 re: fclean all
 
-.PHONY: all install describe histogram scatter_plot pair_plot train predict clean fclean re
+.PHONY: all install describe histogram scatter_plot pair_plot train predict evaluate clean fclean re

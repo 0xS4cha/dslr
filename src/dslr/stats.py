@@ -1,19 +1,18 @@
 import math
-from collections.abc import Iterable
 
 
-def _clean(values: Iterable[float | None]) -> list[float]:
+def _clean(values: list[float | None]) -> list[float]:
     return [float(v) for v in values if v is not None and not math.isnan(v)]
 
 
-def count(values: Iterable[float | None]) -> int:
+def count(values: list[float | None]) -> int:
     total = 0
     for _ in _clean(values):
         total += 1
     return total
 
 
-def mean(values: Iterable[float | None]) -> float:
+def mean(values: list[float | None]) -> float:
     data = _clean(values)
     n = count(data)
     if n == 0:
@@ -21,7 +20,7 @@ def mean(values: Iterable[float | None]) -> float:
     return math.fsum(data) / n
 
 
-def std(values: Iterable[float | None]) -> float:
+def std(values: list[float | None]) -> float:
     data = _clean(values)
     n = count(data)
     if n < 2:
@@ -33,7 +32,7 @@ def std(values: Iterable[float | None]) -> float:
     return math.sqrt(total / (n - 1))
 
 
-def minimum(values: Iterable[float | None]) -> float:
+def minimum(values: list[float | None]) -> float:
     data = _clean(values)
     if not data:
         raise ValueError("min of an empty sequence")
@@ -44,7 +43,7 @@ def minimum(values: Iterable[float | None]) -> float:
     return result
 
 
-def maximum(values: Iterable[float | None]) -> float:
+def maximum(values: list[float | None]) -> float:
     data = _clean(values)
     if not data:
         raise ValueError("max of an empty sequence")
@@ -55,7 +54,7 @@ def maximum(values: Iterable[float | None]) -> float:
     return result
 
 
-def percentile(values: Iterable[float | None], q: float) -> float:
+def percentile(values: list[float | None], q: float) -> float:
     data = sorted(_clean(values))
     n = count(data)
     if n == 0:
@@ -66,7 +65,7 @@ def percentile(values: Iterable[float | None], q: float) -> float:
     return data[low] + (data[high] - data[low]) * (rank - low)
 
 
-def missing(values: Iterable[float | None]) -> int:
+def missing(values: list[float | None]) -> int:
     total = 0
     for v in values:
         if v is None or math.isnan(v):
@@ -74,21 +73,21 @@ def missing(values: Iterable[float | None]) -> int:
     return total
 
 
-def variance(values: Iterable[float | None]) -> float:
+def variance(values: list[float | None]) -> float:
     return std(values) ** 2
 
 
-def value_range(values: Iterable[float | None]) -> float:
+def value_range(values: list[float | None]) -> float:
     data = _clean(values)
     return maximum(data) - minimum(data)
 
 
-def iqr(values: Iterable[float | None]) -> float:
+def iqr(values: list[float | None]) -> float:
     data = _clean(values)
     return percentile(data, 75) - percentile(data, 25)
 
 
-def skewness(values: Iterable[float | None]) -> float:
+def skewness(values: list[float | None]) -> float:
     data = _clean(values)
     n = count(data)
     if n < 3:
@@ -103,7 +102,7 @@ def skewness(values: Iterable[float | None]) -> float:
     return total * n / ((n - 1) * (n - 2))
 
 
-def accuracy(y_true: Iterable[str], y_pred: Iterable[str]) -> float:
+def accuracy(y_true: list[str], y_pred: list[str]) -> float:
     true, pred = list(y_true), list(y_pred)
     if len(true) != len(pred):
         raise ValueError("y_true and y_pred must have the same length")
