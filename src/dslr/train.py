@@ -106,7 +106,7 @@ def evaluate(model: Model, df: pl.DataFrame) -> float:
     return stats.accuracy(df[HOUSE_COL].cast(pl.String).to_list(), model.predict(X))
 
 
-def run_train(args: argparse.Namespace) -> None:
+def run_train(args: argparse.Namespace, inCommand: bool = True) -> None:
     config = load_config(args.config)
     t = config.training
     model_path = _pick(args.dest, config.path.model_path)
@@ -148,5 +148,8 @@ def run_train(args: argparse.Namespace) -> None:
     model, costs = fit(df, meta)
     for house, j in costs.items():
         print(f"final cost {house:<11} {j:.5f}")
-    model.save(model_path)
-    print(f"model saved to {model_path}")
+    if inCommand:
+        model.save(model_path)
+        print(f"model saved to {model_path}")
+    else:
+        return model

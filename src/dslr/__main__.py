@@ -6,6 +6,7 @@ from .config import DEFAULT_CONFIG_PATH
 from .predict import run_predict
 from .train import run_train
 from .describe import run_describe
+from .evaluate import run_evaluate
 from .visualize import run_histogram, run_pair_plot, run_scatter_plot
 
 
@@ -84,6 +85,13 @@ def build_parser() -> argparse.ArgumentParser:
     predict.add_argument("--dataset", type=Path, help="dataset of test")
     predict.add_argument("--dest", type=Path, help="where to save the predictions")
     predict.set_defaults(func=run_predict)
+
+    evaluate = sub.add_parser("evaluate", help="evaluate the Hogwarts house of the prediction")
+    evaluate.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
+    evaluate.add_argument("--model", type=Path, help="model file to load")
+    evaluate.add_argument("--train-dataset", type=Path, help="dataset CSV")
+    evaluate.add_argument("--predict-dataset", type=Path, help="dataset CSV")
+    evaluate.set_defaults(func=run_evaluate)
 
     commands = (
         ("describe", "display statistics for every numerical feature", run_describe),

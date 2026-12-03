@@ -28,6 +28,9 @@ train:
 predict:
 	$(RUN) predict --config $(CONFIG) --model $(MODEL) --dataset $(TEST_DATA) --dest $(PREDICTION)
 
+evaluate:
+	$(RUN) evaluate --config $(CONFIG) --model $(MODEL)
+
 clean:
 	find . -type d -name __pycache__ -not -path './.venv/*' -exec rm -rf {} +
 
