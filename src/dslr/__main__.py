@@ -135,7 +135,7 @@ def build_parser() -> argparse.ArgumentParser:
         ("pair_plot", "scatter plot matrix of all features", run_pair_plot),
     )
     for name, help_text, func in commands:
-        command = sub.add_parser(name, help=help_text)
+        command = sub.add_parser(name, parents=[common], help=help_text)
         command.add_argument("--hand_default", type=float)
         command.add_argument("dataset", type=Path, help="dataset CSV")
         command.set_defaults(func=func)
