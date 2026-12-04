@@ -19,20 +19,25 @@ Optimizer = Callable[..., np.ndarray]
 
 
 def sigmoid(z: np.ndarray) -> np.ndarray:
+    """Logistic function, clipped to avoid overflow."""
     return 1.0 / (1.0 + np.exp(-np.clip(z, -500, 500)))
 
 
 def cost(X: np.ndarray, y: np.ndarray, w: np.ndarray) -> float:
+    """Log-loss of the weights `w` on (X, y)."""
     h = np.clip(sigmoid(X @ w), 1e-15, 1 - 1e-15)
     return float(-(y @ np.log(h) + (1 - y) @ np.log(1 - h)) / len(y))
 
 
 def gradient(X: np.ndarray, y: np.ndarray, w: np.ndarray) -> np.ndarray:
+    """Gradient of the log-loss with respect to `w`."""
     return X.T @ (sigmoid(X @ w) - y) / len(y)
 
 
 def batch_gd(learning_rate: float, iterations: int) -> Optimizer:
+    """Optimizer doing full-batch gradient descent."""
     def run(X, y, w, rng, trace: Trace | None = None):
+        """Run `iterations` full-batch steps on (X, y) from `w`."""
         for _ in range(iterations):
             w -= learning_rate * gradient(X, y, w)
             if trace is not None:
@@ -42,7 +47,9 @@ def batch_gd(learning_rate: float, iterations: int) -> Optimizer:
 
 
 def minibatch_gd(learning_rate: float, epochs: int, batch_size: int) -> Optimizer:
+    """Optimizer doing shuffled mini-batch gradient descent."""
     def run(X, y, w, rng, trace: Trace | None = None):
+        """Run `epochs` shuffled passes of mini-batch steps on (X, y) from `w`."""
         for _ in range(epochs):
             order = rng.permutation(len(X))
             for start in range(0, len(X), batch_size):
@@ -55,10 +62,12 @@ def minibatch_gd(learning_rate: float, epochs: int, batch_size: int) -> Optimize
 
 
 def sgd(learning_rate: float, epochs: int) -> Optimizer:
+    """Stochastic gradient descent: mini-batches of one sample."""
     return minibatch_gd(learning_rate, epochs, batch_size=1)
 
 
 def make_optimizer(meta: TrainingMetadata) -> Optimizer:
+    """Build the optimizer described by the metadata."""
     if meta.optimizer == "batch":
         return batch_gd(meta.learning_rate, meta.iterations)
     if meta.optimizer == "sgd":
@@ -69,12 +78,14 @@ def make_optimizer(meta: TrainingMetadata) -> Optimizer:
 
 
 def with_bias(X: np.ndarray) -> np.ndarray:
+    """Prepend a column of ones for the bias term."""
     return np.column_stack([np.ones(len(X)), X])
 
 
 def stratified_split(
     df: pl.DataFrame, val_ratio: float, seed: int | None
 ) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """Split into train / validation, keeping the house proportions."""
     if not 0 < val_ratio < 1:
         raise ValueError(f"val_split must be in ]0, 1[, got {val_ratio}")
     rng = np.random.default_rng(seed)
@@ -90,6 +101,7 @@ def stratified_split(
 
 
 def fit(df: pl.DataFrame, meta: TrainingMetadata) -> tuple[Model, dict[str, float]]:
+    """Train one one-vs-rest classifier per house; return the model and final costs."""
     prep = Preprocessor(meta.columns, meta.hand_default).fit(df)
     X = with_bias(prep.transform(df, True).to_numpy())
     labels = df[HOUSE_COL].cast(pl.String).to_numpy()
@@ -109,11 +121,13 @@ def fit(df: pl.DataFrame, meta: TrainingMetadata) -> tuple[Model, dict[str, floa
 
 
 def evaluate(model: Model, df: pl.DataFrame) -> float:
+    """Accuracy of the model on a labelled frame."""
     X = model.preprocessor().transform(df, True).to_numpy()
     return stats.accuracy(df[HOUSE_COL].cast(pl.String).to_list(), model.predict(X))
 
 
 def run_train(args: argparse.Namespace, inCommand: bool = True) -> None:
+    """CLI `train`: train the model (with an optional hold-out score) and save it."""
     config = load_config(args.config)
     t = config.training
     model_path = _pick(args.dest, config.path.model_path)

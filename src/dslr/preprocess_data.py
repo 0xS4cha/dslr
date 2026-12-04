@@ -36,6 +36,7 @@ SELECTABLE_FEATURES = COURSE_COLS + [HAND_COL]
 
 
 def validate_features(features: list[str]) -> list[str]:
+    """Check the feature list is non-empty, unique and selectable."""
     if not features:
         raise ValueError("at least one feature must be selected")
     if len(set(features)) != len(features):
@@ -52,6 +53,7 @@ def validate_features(features: list[str]) -> list[str]:
 
 class Preprocessor(Dataset):
     def __init__(self, features: list[str] = DEFAULT_FEATURES + [HAND_COL, HOUSE_COL, True], hand_default: float = 0.5) -> None:
+        """Keep the features to use and the value of a missing Best Hand."""
         self.features = features[0:len(features) - 1] if isinstance(features[len(features) - 1], bool) else validate_features(features)
         self.hand_default = hand_default
         self.means: dict[str, float] = {}
@@ -59,9 +61,11 @@ class Preprocessor(Dataset):
 
     @property
     def numeric_features(self) -> list[str]:
+        """Selected features that need standardisation."""
         return [f for f in self.features if f != HAND_COL]
 
     def fit(self, df: pl.DataFrame) -> "Preprocessor":
+        """Learn the mean and std of each numeric feature."""
         self.means, self.stds = {}, {}
         for c in self.numeric_features:
             if c == HOUSE_COL:
@@ -74,6 +78,7 @@ class Preprocessor(Dataset):
         return self
 
     def transform(self, df: pl.DataFrame, impute: bool) -> pl.DataFrame:
+        """Standardise the features and encode Best Hand."""
         if self.numeric_features and not self.means:
             raise RuntimeError(
                 "Preprocessor must be fitted before calling transform()."
@@ -102,13 +107,16 @@ class Preprocessor(Dataset):
 
     
     def _scale_column(self, c: str, impute: bool) -> pl.Expr:
+        """Column expression, missing values replaced by the mean if `impute`."""
         if impute:
             return pl.col(c).fill_null(self.means[c])
         return pl.col(c)
     
     def fit_transform(self, df: pl.DataFrame, hand_default) -> pl.DataFrame:
+        """Fit on `df`, then transform it."""
         return self.fit(df).transform(df, hand_default)
 
     @staticmethod
     def get_houses(df: pl.DataFrame) -> list[str]:
+        """Sorted list of the houses present in the frame."""
         return sorted(df[HOUSE_COL].cast(pl.String).drop_nulls().unique().to_list())

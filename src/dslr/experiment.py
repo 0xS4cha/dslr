@@ -28,6 +28,7 @@ class RunParams:
 
     @classmethod
     def from_training(cls, t: TrainingConfig | None = None) -> "RunParams":
+        """Build run parameters from the training section of a config."""
         t = t or TrainingConfig()
         return cls(
             features=tuple(t.features),
@@ -43,10 +44,12 @@ class RunParams:
 
     @classmethod
     def tunable(cls) -> dict[str, type]:
+        """Parameters that can be swept, with their type."""
         return {f.name: f.type for f in fields(cls) if f.name != "features"}
 
     @classmethod
     def parse_values(cls, param: str, text: str) -> list:
+        """Parse a comma-separated list of values for `param`."""
         cast = cls.tunable().get(param)
         if cast is None:
             raise ValueError(f"cannot sweep {param!r}")
@@ -64,6 +67,7 @@ class RunParams:
         return list(dict.fromkeys(values))
 
     def validate(self) -> "RunParams":
+        """Raise ValueError if a parameter is out of range, else return self."""
         if not self.features:
             raise ValueError("select at least one feature")
         if self.optimizer not in OPTIMIZERS:
@@ -97,6 +101,7 @@ class RunParams:
         return out
 
     def updates_per_house(self, n_rows: int) -> int:
+        """Number of weight updates one house's classifier will get."""
         if self.optimizer == "batch":
             return self.iterations
         if self.optimizer == "sgd":
@@ -104,6 +109,7 @@ class RunParams:
         return self.epochs * math.ceil(n_rows / self.batch_size)
 
     def metadata(self, houses: list[str]) -> TrainingMetadata:
+        """Convert to the TrainingMetadata used by the optimizers."""
         return TrainingMetadata(
             houses=houses,
             columns=list(self.features),
@@ -122,6 +128,7 @@ class _Tracer:
     """Keeps ~max_points weight snapshots, evenly spaced in weight updates."""
 
     def __init__(self, n_rows: int, total_updates: int, max_points: int) -> None:
+        """Prepare a tracer for `total_updates` updates on `n_rows` samples."""
         self.n_rows = n_rows
         self.total = total_updates
         self.stride = max(1, total_updates // max(1, max_points))
@@ -132,15 +139,18 @@ class _Tracer:
         self.updates: list[int] = []
 
     def start(self, w: np.ndarray) -> None:
+        """Record the initial weights."""
         self._keep(w)
 
     def __call__(self, w: np.ndarray, batch: int) -> None:
+        """Called after each update; keep a snapshot every `stride` updates."""
         self.count += 1
         self.samples += batch
         if self.count % self.stride == 0 or self.count == self.total:
             self._keep(w)
 
     def _keep(self, w: np.ndarray) -> None:
+        """Store a copy of the weights and the current progress."""
         self.weights.append(w.copy())
         self.epochs.append(self.samples / self.n_rows)
         self.updates.append(self.count)
@@ -166,10 +176,12 @@ class RunResult:
 
     @property
     def train_accuracy(self) -> float:
+        """Final train accuracy."""
         return float(self.train_acc[-1])
 
     @property
     def val_accuracy(self) -> float | None:
+        """Final validation accuracy, None without a validation split."""
         return None if self.val_acc is None else float(self.val_acc[-1])
 
     @property
@@ -178,6 +190,7 @@ class RunResult:
         return self.val_accuracy if self.val_accuracy is not None else self.train_accuracy
 
     def mean_cost(self, split: str = "train") -> np.ndarray | None:
+        """Cost curve averaged over the houses for one split."""
         costs = self.train_cost if split == "train" else self.val_cost
         if costs is None:
             return None
@@ -185,10 +198,12 @@ class RunResult:
 
     @property
     def final_train_cost(self) -> float:
+        """Last value of the mean train cost."""
         return float(self.mean_cost("train")[-1])
 
     @property
     def final_val_cost(self) -> float | None:
+        """Last value of the mean validation cost, if any."""
         costs = self.mean_cost("val")
         return None if costs is None else float(costs[-1])
 
@@ -201,14 +216,17 @@ class RunResult:
 
     @property
     def total_updates(self) -> int:
+        """Total number of weight updates per house."""
         return int(self.updates[-1])
 
 
 def load_dataset(path: str) -> pl.DataFrame:
+    """Load a training CSV and drop the rows without a house."""
     return Preprocessor.load_data(SCHEMA, Path(path)).drop_nulls(HOUSE_COL)
 
 
 def _labels(df: pl.DataFrame) -> np.ndarray:
+    """House labels of a frame as a numpy array."""
     return df[HOUSE_COL].cast(pl.String).to_numpy()
 
 
@@ -219,6 +237,7 @@ def _curves(
     snaps: dict[str, np.ndarray],
     eps: float = 1e-15,
 ) -> tuple[dict[str, np.ndarray], np.ndarray, np.ndarray]:
+    """Cost per house, accuracy and final predictions for every weight snapshot."""
     costs: dict[str, np.ndarray] = {}
     scores = []
     for house in houses:
@@ -234,6 +253,7 @@ def _curves(
 
 
 def run_experiment(df: pl.DataFrame, params: RunParams, max_points: int = 250) -> RunResult:
+    """Train one run, tracing cost and accuracy curves along the way."""
     params.validate()
     houses = Preprocessor.get_houses(df)
     if params.val_split > 0:
@@ -295,6 +315,7 @@ def run_experiment(df: pl.DataFrame, params: RunParams, max_points: int = 250) -
 def sweep(
     df: pl.DataFrame, base: RunParams, param: str, values: list, max_points: int = 150
 ) -> list[RunResult]:
+    """Run one experiment per value of `param`, the rest staying fixed."""
     return [run_experiment(df, replace(base, **{param: v}), max_points) for v in values]
 
 

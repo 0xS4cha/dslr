@@ -14,6 +14,7 @@ Stat = Callable[[list[float | None]], float]
 
 
 def _default_stats() -> dict[str, Stat]:
+    """Return the statistics shown by `describe`, in display order."""
     return {
         "Count": stats.count,
         "Mean": stats.mean,
@@ -52,10 +53,12 @@ class Summary:
 
     @property
     def features(self) -> list[str]:
+        """Names of the described features."""
         return list(self.values)
 
 
 def numerical_features(df: pl.DataFrame, config: DescribeConfig) -> list[str]:
+    """Numerical columns of the frame, minus the ignored ones."""
     return [
         name
         for name, dtype in df.schema.items()
@@ -64,6 +67,7 @@ def numerical_features(df: pl.DataFrame, config: DescribeConfig) -> list[str]:
 
 
 def compute(values: list[float | None], stat: Stat) -> float | None:
+    """Apply a statistic to a column, returning None when it is undefined."""
     try:
         return float(stat(values))
     except ValueError:
@@ -71,6 +75,7 @@ def compute(values: list[float | None], stat: Stat) -> float | None:
 
 
 def describe_frame(df: pl.DataFrame, config: DescribeConfig) -> Summary:
+    """Compute every statistic for every numerical feature."""
     values = {}
     for feature in numerical_features(df, config):
         column = df[feature].to_list()
@@ -79,6 +84,7 @@ def describe_frame(df: pl.DataFrame, config: DescribeConfig) -> Summary:
 
 
 def build_table(summary: Summary, features: list[str], style: TableStyle) -> Table:
+    """Build a rich table for a subset of the features."""
     table = Table(box=box.SIMPLE_HEAVY, header_style="bold cyan", pad_edge=False)
     table.add_column("", style="bold magenta", width=style.label_width, no_wrap=True)
     for feature in features:
@@ -93,6 +99,7 @@ def build_table(summary: Summary, features: list[str], style: TableStyle) -> Tab
 
 
 def render(summary: Summary, style: TableStyle, console: Console) -> None:
+    """Print the summary, split in as many tables as needed to fit the terminal."""
     features = summary.features
     if not features:
         console.print("[yellow]No numerical feature found.[/]")
@@ -103,5 +110,6 @@ def render(summary: Summary, style: TableStyle, console: Console) -> None:
 
 
 def run_describe(args: argparse.Namespace) -> None:
+    """CLI `describe`: print statistics for every numerical feature."""
     df = Preprocessor().load_data(SCHEMA, args.dataset)
     render(describe_frame(df, DescribeConfig()), TableStyle(), Console())

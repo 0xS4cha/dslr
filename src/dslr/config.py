@@ -67,6 +67,7 @@ class GuiConfig:
     sweeps: SweepConfig = field(default_factory=SweepConfig)
 
     def __post_init__(self) -> None:
+        """Turn a raw `sweeps` mapping from YAML into a SweepConfig."""
         if isinstance(self.sweeps, dict):
             try:
                 self.sweeps = SweepConfig(**self.sweeps)
@@ -82,6 +83,7 @@ class Config:
 
 
 def _build_section[T](cls: type[T], name: str, raw: Any, source: Path) -> T:
+    """Build a config dataclass from a YAML section, rejecting unknown keys."""
     if raw is None:
         return cls()
     if not isinstance(raw, dict):
@@ -97,6 +99,7 @@ def _build_section[T](cls: type[T], name: str, raw: Any, source: Path) -> T:
 
 
 def load_config(config_path: str | Path | None = None) -> Config:
+    """Load a YAML config file, falling back to defaults when it does not exist."""
     path = Path(config_path) if config_path else DEFAULT_CONFIG_PATH
     if not path.exists():
         return Config()

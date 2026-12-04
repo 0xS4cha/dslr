@@ -16,6 +16,7 @@ from .utils import _pick
 
 
 def make_reference(meta: TrainingMetadata):
+    """Build the scikit-learn model equivalent to our training settings."""
     if meta.optimizer == "batch":
         return OneVsRestClassifier(LogisticRegression(C=np.inf, max_iter=10_000))
     return SGDClassifier(
@@ -30,10 +31,12 @@ def make_reference(meta: TrainingMetadata):
 
 
 def labels(df: pl.DataFrame) -> list[str]:
+    """House labels of a frame as a list of strings."""
     return df[HOUSE_COL].cast(pl.String).to_list()
 
 
 def run_evaluate(args: argparse.Namespace) -> None:
+    """CLI `evaluate`: compare our model's accuracy with scikit-learn's."""
     config = load_config(args.config)
     meta = Model.load(Path(_pick(args.model, config.path.model_path))).metadata
     dataset_path = _pick(args.dataset, meta.dataset_path)

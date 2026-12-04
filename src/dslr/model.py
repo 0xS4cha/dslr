@@ -36,11 +36,13 @@ class Model:
     )
 
     def preprocessor(self) -> Preprocessor:
+        """Preprocessor restored with the means and stds used in training."""
         prep = Preprocessor(self.metadata.columns, self.metadata.hand_default)
         prep.means, prep.stds = dict(self.means), dict(self.stds)
         return prep
 
     def predict(self, X: np.ndarray) -> list[str]:
+        """Predict the house with the highest score for each row."""
         houses = self.metadata.houses
         X = np.column_stack([np.ones(len(X)), X])
         W = np.column_stack([self.weights[h] for h in houses])
@@ -48,6 +50,7 @@ class Model:
         return [houses[i] for i in scores.argmax(axis=1)]
 
     def is_finite(self) -> bool:
+        """True if no parameter is NaN or infinite."""
         return (
             all(math.isfinite(value) for values in self.weights.values() for value in values)
             and all(math.isfinite(value) for value in self.means.values())
@@ -55,6 +58,7 @@ class Model:
         )
 
     def save(self, path: str | Path) -> None:
+        """Write the model to JSON atomically."""
         if not self.is_finite():
             raise ValueError("Cannot save model with non-finite parameters")
 
@@ -82,6 +86,7 @@ class Model:
 
     @classmethod
     def load(cls, path: str | Path) -> "Model":
+        """Read and validate a model from a JSON file."""
         path = Path(path)
 
         if not path.exists():

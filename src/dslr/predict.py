@@ -10,6 +10,7 @@ from .preprocess_data import Preprocessor, SCHEMA
 
 
 def run_predict(args: argparse.Namespace) -> None:
+    """CLI `predict`: write the predicted house of each student to a CSV."""
     config = load_config(args.config)
     model_path = Path(_pick(args.model, config.path.model_path))
     dataset_path = Path(_pick(args.dataset, config.path.test_dataset_path))

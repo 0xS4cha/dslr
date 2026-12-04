@@ -14,6 +14,7 @@ from .preprocess_data import Preprocessor, SCHEMA, HOUSE_COL, HAND_COL
 
 
 def run_histogram(args: argparse.Namespace) -> None:
+    """CLI `histogram`: show the course most homogeneous across houses."""
     scaled = _get_scaled_df(args, False)
     courses = scaled.drop(HAND_COL).drop(HOUSE_COL)
     long = scaled.drop(HAND_COL).unpivot(index=HOUSE_COL, variable_name="Course", value_name="Score")
@@ -46,6 +47,7 @@ def run_histogram(args: argparse.Namespace) -> None:
 
 
 def run_scatter_plot(args: argparse.Namespace) -> None:
+    """CLI `scatter_plot`: show the two most correlated courses."""
     scaled = _get_scaled_df(args, True)
 
     courses = scaled.drop(HAND_COL).drop(HOUSE_COL)
@@ -70,25 +72,27 @@ def run_scatter_plot(args: argparse.Namespace) -> None:
 
 
 def run_pair_plot(args: argparse.Namespace) -> None:
+    """CLI `pair_plot`: show the scatter matrix of all courses."""
     scaled = _get_scaled_df(args, False)
     
     wide = scaled.drop(HAND_COL)
     features = [c for c in wide.columns if c != HOUSE_COL]
 
-    grid = sns.pairplot(wide.to_pandas(), hue=HOUSE_COL, corner=True, plot_kws={"s": 8})
-    plt.show()
+    # grid = sns.pairplot(wide.to_pandas(), hue=HOUSE_COL, corner=True, plot_kws={"s": 8})
+    # plt.show()
 
-    # fig = px.scatter_matrix(
-    #     wide,
-    #     dimensions=features,
-    #     color=HOUSE_COL,
-    #     opacity=0.5,
-    # )
-    # fig.update_traces(diagonal_visible=False, showupperhalf=False, marker_size=3)
-    # fig.show()
+    fig = px.scatter_matrix(
+        wide,
+        dimensions=features,
+        color=HOUSE_COL,
+        opacity=0.5,
+    )
+    fig.update_traces(diagonal_visible=False, showupperhalf=False, marker_size=3)
+    fig.show()
 
 
 def _get_scaled_df(args: argparse.Namespace, impute: bool) -> pl.DataFrame:
+    """Load the dataset given on the CLI and standardise it."""
     config = load_config(args.config)
     hand_default = _pick(args.hand_default, config.training.hand_default)
 

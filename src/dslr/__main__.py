@@ -11,39 +11,48 @@ from .visualize import run_histogram, run_pair_plot, run_scatter_plot
 
 
 def _run_gui(args: argparse.Namespace) -> None:
+    """Launch the Dash dashboard (imported lazily to keep the CLI fast)."""
     from .gui import run_gui
 
     run_gui(args)
 
 
 def _run_subcommand(name: str) -> None:
+    """Run the CLI as if `name` had been passed as the subcommand."""
     sys.argv.insert(1, name)
     main()
 
 
 def describe() -> None:
+    """Entry point for the `describe` script."""
     _run_subcommand("describe")
 
 
 def histogram() -> None:
+    """Entry point for the `histogram` script."""
     _run_subcommand("histogram")
 
 
 def scatter_plot() -> None:
+    """Entry point for the `scatter_plot` script."""
     _run_subcommand("scatter_plot")
 
 
 def pair_plot() -> None:
+    """Entry point for the `pair_plot` script."""
     _run_subcommand("pair_plot")
 
 def logreg_train() -> None:
+    """Entry point for the `logreg_train` script."""
     _run_subcommand("train")
 
 def logreg_predict() -> None:
+    """Entry point for the `logreg_predict` script."""
     _run_subcommand("predict")
 
 
 def positive_float(raw: str) -> float:
+    """Argparse type: a finite float strictly greater than 0."""
     try:
         value = float(raw)
     except ValueError:
@@ -54,6 +63,7 @@ def positive_float(raw: str) -> float:
 
 
 def positive_int(raw: str) -> int:
+    """Argparse type: an integer >= 1."""
     try:
         value = int(raw)
     except ValueError:
@@ -64,6 +74,7 @@ def positive_int(raw: str) -> int:
 
 
 def ratio(raw: str) -> float:
+    """Argparse type: a float in [0, 1[."""
     try:
         value = float(raw)
     except ValueError:
@@ -74,6 +85,7 @@ def ratio(raw: str) -> float:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """Build the `dslr` argument parser with all its subcommands."""
     parser = argparse.ArgumentParser(prog="dslr")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -127,6 +139,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
+    """Parse the CLI arguments and run the selected subcommand."""
     parser = build_parser()
     args = parser.parse_args()
     try:

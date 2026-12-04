@@ -15,6 +15,7 @@ class Figures:
     log_params: frozenset[str] = frozenset({"learning_rate", "iterations", "batch_size", "epochs"})
 
     def empty(self, message: str, height: int = 320) -> go.Figure:
+        """Blank figure showing a message."""
         fig = go.Figure()
         fig.add_annotation(text=message, showarrow=False, font=dict(color=self.theme.muted, size=13))
         fig.update_layout(template=self.theme.template, xaxis_visible=False, yaxis_visible=False,
@@ -22,22 +23,27 @@ class Figures:
         return fig
 
     def _style(self, fig: go.Figure, title: str, height: int = 340, **layout) -> go.Figure:
+        """Apply the theme, a title and extra layout options."""
         fig.update_layout(template=self.theme.template, title_text=title, height=height, **layout)
         return fig
 
     @staticmethod
     def _x(run: RunResult, x_axis: str, log_x: bool) -> tuple[slice, list]:
+        """Slice and x values of a run's curves (skips x=0 on a log axis)."""
         k = slice(1 if log_x else 0, None)
         return k, (run.epochs if x_axis == "epochs" else run.updates)[k].tolist()
 
     @staticmethod
     def _x_title(x_axis: str) -> str:
+        """Axis title for the chosen x axis."""
         return "epochs (passes over the train set)" if x_axis == "epochs" else "weight updates"
 
     def _house_styles(self, houses: list[str]):
+        """Pair each house with its series style."""
         return [(h, self.theme.house_style(i)) for i, h in enumerate(houses)]
 
     def cost_curves(self, runs: list[Run], x_axis: str, split: str, house: str, log_x: bool) -> go.Figure:
+        """Cost curves of every run, for one house or the mean."""
         if not runs:
             return self.empty("Train a run to see its cost curve")
         fig = go.Figure()
@@ -65,6 +71,7 @@ class Figures:
         )
 
     def accuracy_curves(self, runs: list[Run], x_axis: str, log_x: bool) -> go.Figure:
+        """Accuracy curves of every run (validation when available)."""
         if not runs:
             return self.empty("Train a run to see its accuracy curve")
         fig = go.Figure()
@@ -83,6 +90,7 @@ class Figures:
         )
 
     def final_accuracy(self, runs: list[Run]) -> go.Figure:
+        """Grouped bars of final train and validation accuracy per run."""
         if not runs:
             return self.empty("No run yet", 300)
         t = self.theme
@@ -90,7 +98,7 @@ class Figures:
         fig = go.Figure()
         fig.add_trace(go.Bar(
             x=names, y=[run.result.train_accuracy * 100 for run in runs], name="train",
-            marker=dict(color=t.neutral, cornerradius=4),
+            marker=dict(color=[run.style.color for run in runs], opacity=0.4, cornerradius=4),
             hovertemplate="%{x}<br>train %{y:.2f}%<extra></extra>",
         ))
         fig.add_trace(go.Bar(
@@ -107,11 +115,13 @@ class Figures:
         ))
         low = min(min(run.result.train_accuracy, run.result.score) for run in runs) * 100
         return self._style(
-            fig, "Final accuracy per run", 300, barmode="group", bargap=0.35, bargroupgap=0.08,
+            fig, "Final accuracy per run (faded = train, solid = validation)", 300, showlegend=False,
+            barmode="group", bargap=0.35, bargroupgap=0.08,
             yaxis=dict(range=[max(0, low - 3), 100.5], title="accuracy (%)"),
         )
 
     def time_vs_score(self, runs: list[Run]) -> go.Figure:
+        """Scatter of training time against accuracy, one point per run."""
         if not runs:
             return self.empty("No run yet", 300)
         t = self.theme
@@ -132,23 +142,25 @@ class Figures:
         )
 
     def _sweep_x(self, param: str, values: list) -> tuple[list, dict]:
+        """X values and axis type for a sweep (log for scale-like params)."""
         if param == "optimizer":
             return [str(v) for v in values], dict(type="category")
         log = param in self.log_params and min(values) > 0
         return values, dict(type="log" if log else "linear")
 
     def sweep_accuracy(self, param: str, values: list, results: list[RunResult]) -> go.Figure:
+        """Train and validation accuracy against the swept parameter."""
         t = self.theme
         x, axis = self._sweep_x(param, values)
         fig = go.Figure()
         fig.add_trace(go.Scatter(
             x=x, y=[r.train_accuracy * 100 for r in results], name="train", mode="lines+markers",
-            line=dict(color=t.muted, width=2, dash="dot"), marker=dict(size=8, symbol="square"),
+            line=dict(color=t.contrast, width=2, dash="dot"), marker=dict(size=8, symbol="square"),
         ))
         if any(r.val_accuracy is not None for r in results):
             fig.add_trace(go.Scatter(
                 x=x, y=[(r.val_accuracy or np.nan) * 100 for r in results], name="validation",
-                mode="lines+markers", line=dict(color=t.text, width=2),
+                mode="lines+markers", line=dict(color=t.accent, width=2),
                 marker=dict(size=9, line=dict(color=t.background, width=2)),
             ))
         return self._style(
@@ -157,10 +169,11 @@ class Figures:
         )
 
     def sweep_metric(self, param: str, values: list, ys: list[float], title: str, y_title: str) -> go.Figure:
+        """Generic line chart of one metric against the swept parameter."""
         t = self.theme
         x, axis = self._sweep_x(param, values)
         fig = go.Figure(go.Scatter(
-            x=x, y=ys, mode="lines+markers", line=dict(color=t.text, width=2),
+            x=x, y=ys, mode="lines+markers", line=dict(color=t.accent, width=2),
             marker=dict(size=9, line=dict(color=t.background, width=2)),
             hovertemplate=f"{param}=%{{x}}<br>%{{y:.4g}}<extra></extra>",
         ))
@@ -168,6 +181,7 @@ class Figures:
                            showlegend=False)
 
     def sweep_curves(self, param: str, values: list, results: list[RunResult], x_axis: str) -> go.Figure:
+        """Train cost curves, one per swept value."""
         ordered = param not in ("optimizer", "seed")
         ramp = self.theme.ramp(len(values))
         fig = go.Figure()
@@ -188,6 +202,7 @@ class Figures:
         )
 
     def ablation_drop(self, baseline: RunResult, dropped: dict[str, RunResult]) -> go.Figure:
+        """Accuracy change when each feature is removed."""
         if not dropped:
             return self.empty("Needs at least 2 features in the config", 360)
         t = self.theme
@@ -195,7 +210,7 @@ class Figures:
         items = sorted(((f, r.score * 100 - base) for f, r in dropped.items()), key=lambda i: i[1])
         fig = go.Figure(go.Bar(
             y=[f for f, _ in items], x=[d for _, d in items], orientation="h",
-            marker=dict(color=[t.text if d < 0 else t.neutral for _, d in items], cornerradius=4),
+            marker=dict(color=[t.accent if d < 0 else t.contrast for _, d in items], cornerradius=4),
             text=[f"{d:+.2f} pt" for _, d in items], textposition="outside",
             textfont=dict(color=t.muted), cliponaxis=False,
             hovertemplate="without %{y}<br>Δ accuracy %{x:+.3f} pt<extra></extra>",
@@ -203,52 +218,56 @@ class Figures:
         fig.add_vline(x=0, line=dict(color=t.faint, width=1))
         lim = max(abs(d) for _, d in items) or 0.1
         return self._style(
-            fig, f"Removing one feature (baseline {base:.2f}%, white = feature helps)",
+            fig, f"Removing one feature (baseline {base:.2f}%, blue = feature helps, orange = useless)",
             80 + 34 * len(items),
             xaxis=dict(title="Δ accuracy vs baseline (points)", range=[-lim * 1.6, lim * 1.6]),
             yaxis=dict(ticksuffix="  "), margin=dict(l=200, r=40, t=40, b=60),
         )
 
     def ablation_solo(self, solo: dict[str, RunResult], selected: tuple[str, ...]) -> go.Figure:
+        """Accuracy of each feature used alone."""
         t = self.theme
         items = sorted(((f, r.score * 100) for f, r in solo.items()), key=lambda i: i[1])
         fig = go.Figure(go.Bar(
             y=[f for f, _ in items], x=[a for _, a in items], orientation="h",
-            marker=dict(color=[t.text if f in selected else t.neutral for f, _ in items], cornerradius=4),
+            marker=dict(color=[t.accent if f in selected else t.contrast for f, _ in items], cornerradius=4),
             text=[f"{a:.1f}%" for _, a in items], textposition="outside",
             textfont=dict(color=t.muted), cliponaxis=False,
             hovertemplate="%{y} alone<br>%{x:.2f}%<extra></extra>",
         ))
         fig.add_vline(x=25, line=dict(color=t.faint, width=1, dash="dot"))
         return self._style(
-            fig, "Each feature used alone (white = in current config, dotted = 25% chance)",
+            fig, "Each feature used alone (blue = in current config, dotted = 25% chance)",
             80 + 32 * len(items), xaxis=dict(title="accuracy (%)", range=[0, 105]),
             yaxis=dict(ticksuffix="  "), margin=dict(l=200, r=40, t=40, b=60),
         )
 
     def separability_bars(self, scores: dict[str, float], selected: str | None) -> go.Figure:
+        """Max pairwise KS statistic per course."""
         t = self.theme
         items = sorted(scores.items(), key=lambda i: i[1])
         fig = go.Figure(go.Bar(
             y=[c for c, _ in items], x=[s for _, s in items], orientation="h",
             marker=dict(
-                color=[t.text if c == selected else t.faint for c, _ in items], cornerradius=4,
+                color=[t.contrast if c == selected else t.accent for c, _ in items], cornerradius=4,
             ),
             hovertemplate="%{y}<br>max KS between houses = %{x:.3f}<extra></extra>",
         ))
         return self._style(
-            fig, "Separability per course (max pairwise KS) — click a bar", 460,
+            fig, "Separability per course (max KS) — click a bar", 460,
             xaxis=dict(title="max KS (0 → 1 = separated)", range=[0, 1]),
             margin=dict(l=200, r=20, t=40, b=44),
         )
 
     def _heatmap(self, z, x, y, text, hover: str, **kw) -> go.Heatmap:
+        """Grayscale heatmap trace shared by the matrix figures."""
         return go.Heatmap(
-            z=z, x=x, y=y, text=text, texttemplate="%{text}", colorscale=self.theme.grayscale,
+            z=z, x=x, y=y, text=text, texttemplate="%{text}", colorscale=self.theme.sequential,
             xgap=2, ygap=2, hovertemplate=hover, showscale=False, **kw,
         )
 
     def weights_heatmap(self, run: RunResult) -> go.Figure:
+        """Learned weights per house and feature."""
         Z = np.stack([run.weights[h] for h in run.houses])
         fig = go.Figure(self._heatmap(
             np.abs(Z), run.weight_names, run.houses, np.round(Z, 2),
@@ -258,6 +277,7 @@ class Figures:
                            xaxis_tickangle=-30)
 
     def confusion(self, run: RunResult) -> go.Figure:
+        """Confusion matrix of a run."""
         fig = go.Figure(self._heatmap(
             run.confusion, run.houses, run.houses, run.confusion,
             "true %{y}<br>predicted %{x}<br>%{z} students<extra></extra>", textfont=dict(size=13),
@@ -268,6 +288,7 @@ class Figures:
         )
 
     def house_costs(self, run: RunResult, x_axis: str) -> go.Figure:
+        """Train and validation cost curves of each one-vs-rest classifier."""
         fig = go.Figure()
         x = (run.epochs if x_axis == "epochs" else run.updates).tolist()
         for h, s in self._house_styles(run.houses):
@@ -281,11 +302,13 @@ class Figures:
                            xaxis_title=self._x_title(x_axis), yaxis_title="cost")
 
     def _by_house(self, df: pl.DataFrame):
+        """Yield (house, style, rows of that house)."""
         houses = sorted(df[HOUSE_COL].cast(pl.String).unique().to_list())
         for h, s in self._house_styles(houses):
             yield h, s, df.filter(pl.col(HOUSE_COL).cast(pl.String) == h)
 
     def histogram(self, df: pl.DataFrame, course: str, bins: int = 40) -> go.Figure:
+        """Score distribution of a course, per house."""
         edges = np.histogram_bin_edges(df[course].drop_nulls().to_numpy(), bins=bins)
         centers = ((edges[:-1] + edges[1:]) / 2).tolist()
         fig = go.Figure()
@@ -301,6 +324,7 @@ class Figures:
                            xaxis_title="score", yaxis_title="% of house", hovermode="x unified")
 
     def correlation(self, df: pl.DataFrame, courses: list[str]) -> go.Figure:
+        """Pearson correlation heatmap between courses."""
         corr = df.select(courses).drop_nulls().corr().to_numpy()
         fig = go.Figure(self._heatmap(
             np.abs(corr), courses, courses, np.round(corr, 2),
@@ -313,6 +337,7 @@ class Figures:
         )
 
     def scatter(self, df: pl.DataFrame, x: str, y: str) -> go.Figure:
+        """Scatter plot of two courses, coloured by house."""
         fig = go.Figure()
         for h, s, sub in self._by_house(df):
             fig.add_trace(go.Scattergl(
@@ -323,6 +348,7 @@ class Figures:
         return self._style(fig, f"{x} vs {y}  (r = {r:.3f})", 480, xaxis_title=x, yaxis_title=y)
 
     def pair_plot(self, df: pl.DataFrame, features: list[str]) -> go.Figure:
+        """Scatter matrix (lower triangle) of the chosen features."""
         if len(features) < 2:
             return self.empty("Pick at least 2 features", 500)
         t = self.theme

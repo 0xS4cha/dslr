@@ -24,10 +24,12 @@ from .theme import Theme
 
 
 def label(param: str) -> str:
+    """Human-readable name of a parameter."""
     return param.replace("_", " ")
 
 
 def fmt(value) -> str:
+    """Format a value for display in the UI."""
     if value is None:
         return "—"
     if isinstance(value, float):
@@ -36,6 +38,7 @@ def fmt(value) -> str:
 
 
 def ui_field(text: str, component, hint: str | None = None, id_: str | None = None) -> html.Div:
+    """Labelled form field with an optional hint."""
     children = [html.Label(text, className="field-label"), component]
     if hint:
         children.append(html.Div(hint, className="field-hint"))
@@ -43,37 +46,44 @@ def ui_field(text: str, component, hint: str | None = None, id_: str | None = No
 
 
 def card(title: str | None, *children) -> html.Div:
+    """Panel container with an optional title."""
     head = [html.Div(title, className="card-title")] if title else []
     return html.Div(head + list(children), className="card")
 
 
 def graph(id_: str) -> dcc.Graph:
+    """Plotly graph component with the default toolbar settings."""
     return dcc.Graph(id=id_, config={"displaylogo": False, "responsive": True})
 
 
 def segmented(id_: str, options: list, value, small: bool = True) -> dcc.RadioItems:
+    """Radio items styled as a segmented control."""
     return dcc.RadioItems(id=id_, options=options, value=value,
                           className="segmented small" if small else "segmented",
                           inputClassName="seg-input", labelClassName="seg")
 
 
 def pills(id_: str, options: list, value: list) -> dcc.Checklist:
+    """Checklist styled as toggleable pills."""
     return dcc.Checklist(id=id_, options=options, value=value, className="pills",
                          inputClassName="pill-input", labelClassName="pill")
 
 
 def number(id_: str, value, step="1") -> dcc.Input:
+    """Numeric input; `step='any'` allows floats."""
     return dcc.Input(id=id_, type="number", min=0 if step == "any" else 1, step=step,
                      value=value, className="input")
 
 
 def x_axis_toggle(id_: str) -> html.Div:
+    """Epochs / updates toggle for the x axis of curves."""
     return ui_field("X axis", segmented(id_, [
         {"label": "epochs", "value": "epochs"}, {"label": "updates", "value": "updates"},
     ], "epochs"))
 
 
 def dot(color: str) -> html.Span:
+    """Small coloured dot identifying a run."""
     return html.Span(className="dot", style={"background": color})
 
 
@@ -91,6 +101,7 @@ class Dashboard:
     scores: dict[str, float] = field(init=False)
 
     def __post_init__(self) -> None:
+        """Load the config and dataset, and precompute course separability."""
         self.config = load_config(self.config_path)
         self.base = RunParams.from_training(self.config.training)
         self.df = load_dataset(self.config.path.dataset_path)
@@ -100,10 +111,12 @@ class Dashboard:
 
     @property
     def houses(self) -> list[str]:
+        """Sorted list of houses in the dataset."""
         return sorted(self.df[HOUSE_COL].cast(pl.String).unique().to_list())
 
     @property
     def presets(self) -> list[str]:
+        """YAML configs available in `config/`, the current one included."""
         presets = sorted(str(p) for p in Path("config").glob("*.yaml"))
         if str(self.config_path) not in presets:
             presets.insert(0, str(self.config_path))
@@ -111,18 +124,22 @@ class Dashboard:
 
     @property
     def homogeneous_course(self) -> str:
+        """Course whose score distribution varies least between houses."""
         return min(self.scores, key=self.scores.get)
 
     @property
     def most_correlated(self) -> tuple[str, str]:
+        """Pair of courses with the strongest absolute correlation."""
         corr = self.df.select(COURSE_COLS).drop_nulls().corr().to_numpy()
         i, j = max(combinations(range(len(COURSE_COLS)), 2), key=lambda ij: abs(corr[ij]))
         return COURSE_COLS[i], COURSE_COLS[j]
 
     def loading(self, child) -> dcc.Loading:
+        """Wrap a component in a loading spinner."""
         return dcc.Loading(type="dot", color=self.theme.text, children=child)
 
     def params_from(self, features, optimizer, lr, iterations, epochs, batch, val_split, hand, seed) -> RunParams:
+        """Build validated RunParams from the sidebar values."""
         for name, v in (("learning rate", lr), ("iterations", iterations), ("epochs", epochs),
                         ("batch size", batch), ("seed", seed)):
             if v is None:
@@ -135,6 +152,7 @@ class Dashboard:
         ).validate()
 
     def sidebar(self) -> html.Aside:
+        """Sidebar: preset, features, optimisation settings and run list."""
         p = self.base
         return html.Aside(className="sidebar", children=[
             html.Div(className="sidebar-section", children=[
@@ -185,6 +203,7 @@ class Dashboard:
         ])
 
     def training_tab(self) -> html.Div:
+        """Training tab: KPIs, curves and run comparison table."""
         return html.Div(className="tab-body", children=[
             html.Div(id="kpis", className="kpis"),
             html.Div(className="toolbar", children=[
@@ -203,6 +222,7 @@ class Dashboard:
         ])
 
     def sensitivity_tab(self) -> html.Div:
+        """Sensitivity tab: sweep one parameter over a list of values."""
         default = "learning_rate"
         return html.Div(className="tab-body", children=[
             card(None, html.P(
@@ -231,6 +251,7 @@ class Dashboard:
         ])
 
     def features_tab(self) -> html.Div:
+        """Features tab: feature ablation study."""
         return html.Div(className="tab-body", children=[
             card(None, html.P(
                 "Feature ablation on the sidebar configuration: retrain without each selected feature, "
@@ -246,6 +267,7 @@ class Dashboard:
         ])
 
     def model_tab(self) -> html.Div:
+        """Model tab: weights, confusion matrix and per-house costs of a run."""
         return html.Div(className="tab-body", children=[
             html.Div(className="toolbar", children=[
                 ui_field("Run", dcc.Dropdown(id="model-run", clearable=False, className="dd wide")),
@@ -256,6 +278,7 @@ class Dashboard:
         ])
 
     def data_tab(self) -> html.Div:
+        """Data tab: histogram, scatter plot and pair plot of the dataset."""
         courses = list(COURSE_COLS)
         x, y = self.most_correlated
         return html.Div(className="tab-body", children=[
@@ -284,6 +307,7 @@ class Dashboard:
         ])
 
     def layout(self) -> html.Div:
+        """Full page layout: header, sidebar and tabs."""
         tabs = [("Training", "training", self.training_tab), ("Sensitivity", "sensitivity", self.sensitivity_tab),
                 ("Features", "features", self.features_tab), ("Model", "model", self.model_tab),
                 ("Data", "data", self.data_tab)]
@@ -315,6 +339,7 @@ class Dashboard:
         ])
 
     def kpis(self, runs: list[Run]):
+        """KPI cards for the latest run, with deltas against the previous one."""
         if not runs:
             return html.Div(className="empty-state", children=[
                 html.Div("No run yet", className="empty-title"),
@@ -327,6 +352,7 @@ class Dashboard:
         prev = runs[-2].result if len(runs) > 1 else None
 
         def kpi(text: str, value: str, cur=None, old=None, show=None, higher_better=True) -> html.Div:
+            """One KPI card, with a coloured delta when a previous run exists."""
             delta, cls = "", "delta"
             if prev is not None and cur is not None and old is not None:
                 d = cur - old
@@ -363,6 +389,7 @@ class Dashboard:
 
     @staticmethod
     def param_diff(a: RunParams, b: RunParams) -> list[str]:
+        """Readable list of the parameters changed between two runs."""
         out = [f"{label(k)} {fmt(getattr(a, k))} → {fmt(getattr(b, k))}"
                for k in RunParams.tunable() if getattr(a, k) != getattr(b, k)]
         added = [f for f in b.features if f not in a.features]
@@ -375,6 +402,7 @@ class Dashboard:
 
     @staticmethod
     def table(runs: list[Run]):
+        """Comparison table of all runs, highlighting differing parameters."""
         if not runs:
             return html.Div("—", className="muted")
         cols = [*RunParams.tunable(), "features"]
@@ -404,6 +432,7 @@ class Dashboard:
         return html.Table([html.Thead(head), html.Tbody(body)], className="table")
 
     def run_list(self):
+        """Sidebar list of trained runs, most recent first."""
         if not self.store.runs:
             return html.Div("Trained runs appear here.", className="muted small")
         return [
@@ -421,12 +450,14 @@ class Dashboard:
         ]
 
     def register(self, app: Dash) -> None:
+        """Register all Dash callbacks on the app."""
         F, store, df, gui = self.figures, self.store, self.df, self.config.gui
         sidebar_state = [State(i, "value") for i in self.inputs]
 
         @app.callback([Output(i, "value") for i in self.inputs], Input("preset", "value"),
                       prevent_initial_call=True)
         def load_preset(path):
+            """Fill the sidebar with the values of the selected preset."""
             p = RunParams.from_training(load_config(path).training)
             return [list(p.features), *(getattr(p, i) for i in self.inputs[1:])]
 
@@ -434,12 +465,14 @@ class Dashboard:
                       Input("feat-all", "n_clicks"), Input("feat-none", "n_clicks"),
                       prevent_initial_call=True)
         def select_features(_a, _b):
+            """Select all or no features."""
             return list(SELECTABLE_FEATURES) if ctx.triggered_id == "feat-all" else []
 
         @app.callback(Output("f-iterations", "className"), Output("f-epochs", "className"),
                       Output("f-batch", "className"), Output("f-hand", "className"),
                       Input("optimizer", "value"), Input("features", "value"))
         def dim_fields(optimizer, features):
+            """Grey out the fields the current optimizer does not use."""
             return tuple("field" if on else "field disabled" for on in (
                 optimizer == "batch", optimizer != "batch", optimizer == "minibatch",
                 HAND_COL in (features or []),
@@ -451,6 +484,7 @@ class Dashboard:
                       State("run-name", "value"), State("rev", "data"), *sidebar_state,
                       prevent_initial_call=True)
         def mutate_runs(_train, deletes, _clear, name, rev, *values):
+            """Train, delete or clear runs, then bump the revision counter."""
             trigger = ctx.triggered_id
             if trigger == "clear-runs":
                 store.clear()
@@ -469,6 +503,7 @@ class Dashboard:
 
         @app.callback(Output("run-list", "children"), Input("rev", "data"))
         def run_list(_rev):
+            """Refresh the sidebar run list."""
             return self.run_list()
 
         @app.callback(Output("kpis", "children"), Output("cost-graph", "figure"),
@@ -477,6 +512,7 @@ class Dashboard:
                       Input("rev", "data"), Input("x-axis", "value"), Input("split", "value"),
                       Input("house", "value"), Input("log-x", "value"))
         def training_view(_rev, x_axis, split, house, log_x):
+            """Redraw the Training tab."""
             runs = store.ordered()
             log = "log" in (log_x or [])
             return (self.kpis(runs), F.cost_curves(runs, x_axis, split, house, log),
@@ -486,6 +522,7 @@ class Dashboard:
         @app.callback(Output("sweep-values", "value"), Input("sweep-param", "value"),
                       prevent_initial_call=True)
         def sweep_defaults(param):
+            """Prefill the sweep values for the selected parameter."""
             return getattr(gui.sweeps, param)
 
         @app.callback(Output("sweep-acc", "figure"), Output("sweep-curves", "figure"),
@@ -494,6 +531,7 @@ class Dashboard:
                       Input("sweep-btn", "n_clicks"), Input("sweep-x", "value"),
                       State("sweep-param", "value"), State("sweep-values", "value"), *sidebar_state)
         def run_sweep(clicks, x_axis, param, text, *values):
+            """Run the sweep and draw its charts and summary."""
             if not clicks:
                 msg = F.empty("Choose a parameter and press Run sweep")
                 return msg, msg, msg, msg, ""
@@ -528,6 +566,7 @@ class Dashboard:
                       Output("ablation-insight", "children"),
                       Input("ablation-btn", "n_clicks"), *sidebar_state)
         def run_ablation(clicks, *values):
+            """Run the feature ablation and draw its charts and summary."""
             if not clicks:
                 msg = F.empty("Press Run ablation", 360)
                 return msg, msg, ""
@@ -551,6 +590,7 @@ class Dashboard:
         @app.callback(Output("model-run", "options"), Output("model-run", "value"),
                       Input("rev", "data"), State("model-run", "value"))
         def model_options(_rev, current):
+            """Update the run picker, keeping the current run if it still exists."""
             options = [{"label": run.name, "value": run.id} for run in store.ordered()]
             if current in store.runs:
                 return options, current
@@ -560,6 +600,7 @@ class Dashboard:
                       Output("house-cost-graph", "figure"),
                       Input("model-run", "value"), Input("rev", "data"), Input("x-axis", "value"))
         def model_view(rid, _rev, x_axis):
+            """Redraw the Model tab for the selected run."""
             if rid not in store.runs:
                 msg = F.empty("Train a run first")
                 return msg, msg, msg
@@ -569,16 +610,19 @@ class Dashboard:
         @app.callback(Output("hist-course", "value"), Input("sep-graph", "clickData"),
                       prevent_initial_call=True)
         def pick_course(click):
+            """Show the histogram of the clicked course."""
             return click["points"][0]["y"] if click else no_update
 
         @app.callback(Output("sep-graph", "figure"), Output("hist-graph", "figure"),
                       Input("hist-course", "value"))
         def hist_view(course):
+            """Redraw the separability bars and the histogram."""
             return F.separability_bars(self.scores, course), F.histogram(df, course)
 
         @app.callback(Output("sc-x", "value"), Output("sc-y", "value"), Input("corr-graph", "clickData"),
                       prevent_initial_call=True)
         def pick_pair(click):
+            """Show the scatter plot of the clicked correlation cell."""
             p = click["points"][0] if click else None
             if not p or p["x"] == p["y"]:
                 return no_update, no_update
@@ -586,17 +630,21 @@ class Dashboard:
 
         @app.callback(Output("corr-graph", "figure"), Input("tabs", "value"))
         def corr_view(_tab):
+            """Draw the correlation heatmap."""
             return F.correlation(df, list(COURSE_COLS))
 
         @app.callback(Output("scatter-graph", "figure"), Input("sc-x", "value"), Input("sc-y", "value"))
         def scatter_view(x, y):
+            """Draw the scatter plot of the two chosen courses."""
             return F.scatter(df, x, y) if x and y else F.empty("Pick two courses")
 
         @app.callback(Output("pair-graph", "figure"), Input("pair-features", "value"))
         def pair_view(features):
+            """Draw the pair plot of the chosen features."""
             return F.pair_plot(df, features or [])
 
     def build(self) -> Dash:
+        """Create the Dash app with its layout and callbacks."""
         app = Dash(__name__, assets_folder=str(Path(__file__).parent / "assets"),
                    title="DSLR Model Lab", suppress_callback_exceptions=True)
         app.layout = self.layout()
@@ -605,6 +653,7 @@ class Dashboard:
 
 
 def run_gui(args: argparse.Namespace) -> None:
+    """CLI `gui`: start the dashboard server."""
     dashboard = Dashboard(Path(args.config or DEFAULT_CONFIG_PATH))
     host = _pick(args.host, dashboard.config.gui.host)
     port = _pick(args.port, dashboard.config.gui.port)
