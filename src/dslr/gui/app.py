@@ -1,4 +1,6 @@
 import argparse
+import logging
+import webbrowser
 from dataclasses import dataclass, field
 from itertools import combinations
 from pathlib import Path
@@ -22,6 +24,7 @@ from .figures import Figures
 from .runs import Run, RunStore
 from .theme import Theme
 
+logger = logging.getLogger(__name__)
 
 def label(param: str) -> str:
     """Human-readable name of a parameter."""
@@ -657,5 +660,6 @@ def run_gui(args: argparse.Namespace) -> None:
     dashboard = Dashboard(Path(args.config or DEFAULT_CONFIG_PATH))
     host = pick(args.host, dashboard.config.gui.host)
     port = pick(args.port, dashboard.config.gui.port)
-    print(f"DSLR Model Lab on http://{host}:{port}")
+    logger.info(f"DSLR Model Lab on http://{host}:{port}")
+    webbrowser.open(f"http://{host}:{port}")
     dashboard.build().run(host=host, port=port, debug=args.debug)
