@@ -19,7 +19,7 @@ training:
     - "Care of Magical Creatures"
     - "Charms"
     - "Flying"
-  optimizer: "batch"
+  optimizer: "sgd"
   learning_rate: 0.1
   iterations: 2000
   epochs: 20
