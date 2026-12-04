@@ -2,8 +2,11 @@ import argparse
 import polars as pl
 import plotly.express as px
 import numpy as np
+import seaborn as sns
+import matplotlib.pyplot as plt
 from itertools import combinations
 from scipy.stats import ks_2samp
+
 
 from .utils import _pick
 from .config import load_config
@@ -72,14 +75,18 @@ def run_pair_plot(args: argparse.Namespace) -> None:
     wide = scaled.drop(HAND_COL)
     features = [c for c in wide.columns if c != HOUSE_COL]
 
-    fig = px.scatter_matrix(
-        wide,
-        dimensions=features,
-        color=HOUSE_COL,
-        opacity=0.5,
-    )
-    fig.update_traces(diagonal_visible=False, showupperhalf=False, marker_size=3)
-    fig.show()
+    grid = sns.pairplot(wide.to_pandas(), hue=HOUSE_COL, corner=True, plot_kws={"s": 8})
+    plt.show()
+
+    # fig = px.scatter_matrix(
+    #     wide,
+    #     dimensions=features,
+    #     color=HOUSE_COL,
+    #     opacity=0.5,
+    # )
+    # fig.update_traces(diagonal_visible=False, showupperhalf=False, marker_size=3)
+    # fig.show()
+
 
 def _get_scaled_df(args: argparse.Namespace, impute: bool) -> pl.DataFrame:
     config = load_config(args.config)

@@ -153,3 +153,4 @@ def run_train(args: argparse.Namespace, inCommand: bool = True) -> None:
         print(f"model saved to {model_path}")
     else:
         return model
+        
