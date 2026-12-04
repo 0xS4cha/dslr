@@ -1,0 +1,26 @@
+path:
+  dataset_path: "data/datasets/dataset_train.csv"
+  test_dataset_path: "data/datasets/dataset_test.csv"
+  model_path: "data/model.json"
+  prediction_path: "data/houses.csv"
+
+training:
+  features:
+    - "Herbology"
+    - "Defense Against the Dark Arts"
+    - "Divination"
+    - "Muggle Studies"
+    - "Ancient Runes"
+    - "History of Magic"
+    - "Transfiguration"
+    - "Potions"
+    - "Charms"
+    - "Flying"
+  optimizer: "batch"
+  learning_rate: 0.1
+  iterations: 2000
+  epochs: 20
+  batch_size: 32
+  val_split: 0.2
+  hand_default: 0.5
+  seed: 42

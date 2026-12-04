@@ -30,6 +30,12 @@ def scatter_plot() -> None:
 def pair_plot() -> None:
     _run_subcommand("pair_plot")
 
+def logreg_train() -> None:
+    _run_subcommand("train")
+
+def logreg_predict() -> None:
+    _run_subcommand("predict")
+
 
 def positive_float(raw: str) -> float:
     try:
