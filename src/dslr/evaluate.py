@@ -100,4 +100,5 @@ def run_evaluate(args: argparse.Namespace) -> None:
         table_diff.add_row(str(task[0]), task[1], task[2])
 
     console.print(table_diff)
+    print()
     logger.info(f"agreement on validation: {stats.accuracy(ours_val, ref_val):.4f}")
