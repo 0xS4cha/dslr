@@ -8,7 +8,7 @@ from itertools import combinations
 from scipy.stats import ks_2samp
 
 
-from .utils import _pick
+from .utils import pick
 from .config import load_config
 from .preprocess_data import Preprocessor, SCHEMA, HOUSE_COL, HAND_COL
 
@@ -94,7 +94,7 @@ def run_pair_plot(args: argparse.Namespace) -> None:
 def _get_scaled_df(args: argparse.Namespace, impute: bool) -> pl.DataFrame:
     """Load the dataset given on the CLI and standardise it."""
     config = load_config(args.config)
-    hand_default = _pick(args.hand_default, config.training.hand_default)
+    hand_default = pick(args.hand_default, config.training.hand_default)
 
     prep = Preprocessor()
     df = prep.load_data(SCHEMA, args.dataset)

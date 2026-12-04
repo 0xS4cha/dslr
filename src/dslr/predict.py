@@ -3,7 +3,7 @@ from pathlib import Path
 
 import polars as pl
 
-from .utils import _pick
+from .utils import pick
 from .config import load_config
 from .model import Model
 from .preprocess_data import Preprocessor, SCHEMA
@@ -12,9 +12,9 @@ from .preprocess_data import Preprocessor, SCHEMA
 def run_predict(args: argparse.Namespace) -> None:
     """CLI `predict`: write the predicted house of each student to a CSV."""
     config = load_config(args.config)
-    model_path = Path(_pick(args.model, config.path.model_path))
-    dataset_path = Path(_pick(args.dataset, config.path.test_dataset_path))
-    prediction_path = Path(_pick(args.dest, config.path.prediction_path))
+    model_path = Path(pick(args.model, config.path.model_path))
+    dataset_path = Path(pick(args.dataset, config.path.test_dataset_path))
+    prediction_path = Path(pick(args.dest, config.path.prediction_path))
 
     model = Model.load(model_path)
 

@@ -17,7 +17,7 @@ from ..experiment import (
 )
 from ..preprocess_data import COURSE_COLS, HAND_COL, HOUSE_COL, SELECTABLE_FEATURES
 from ..train import OPTIMIZERS
-from ..utils import _pick
+from ..utils import pick
 from .figures import Figures
 from .runs import Run, RunStore
 from .theme import Theme
@@ -655,7 +655,7 @@ class Dashboard:
 def run_gui(args: argparse.Namespace) -> None:
     """CLI `gui`: start the dashboard server."""
     dashboard = Dashboard(Path(args.config or DEFAULT_CONFIG_PATH))
-    host = _pick(args.host, dashboard.config.gui.host)
-    port = _pick(args.port, dashboard.config.gui.port)
+    host = pick(args.host, dashboard.config.gui.host)
+    port = pick(args.port, dashboard.config.gui.port)
     print(f"DSLR Model Lab on http://{host}:{port}")
     dashboard.build().run(host=host, port=port, debug=args.debug)

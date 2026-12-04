@@ -6,7 +6,7 @@ import numpy as np
 import polars as pl
 
 from . import stats
-from .utils import _pick
+from .utils import pick
 from .config import load_config
 from .model import Model, TrainingMetadata
 from .preprocess_data import HOUSE_COL, Preprocessor, SCHEMA
@@ -133,25 +133,25 @@ def run_train(args: argparse.Namespace, inCommand: bool = True) -> None:
     """CLI `train`: train the model (with an optional hold-out score) and save it."""
     config = load_config(args.config)
     t = config.training
-    model_path = _pick(args.dest, config.path.model_path)
-    dataset_path = _pick(args.dataset, config.path.dataset_path)
-    optimizer = _pick(args.optimizer, t.optimizer)
+    model_path = pick(args.dest, config.path.model_path)
+    dataset_path = pick(args.dataset, config.path.dataset_path)
+    optimizer = pick(args.optimizer, t.optimizer)
     if optimizer not in OPTIMIZERS:
         raise ValueError(f"Unknown optimizer: {optimizer} (allowed: {', '.join(OPTIMIZERS)})")
-    val_split = _pick(args.val_split, t.val_split)
+    val_split = pick(args.val_split, t.val_split)
 
     df = Preprocessor.load_data(SCHEMA, dataset_path).drop_nulls(HOUSE_COL)
     meta = TrainingMetadata(
         houses=Preprocessor.get_houses(df),
         columns=list(t.features),
         dataset_path=str(dataset_path),
-        seed=_pick(args.seed, t.seed),
-        learning_rate=_pick(args.learning_rate, t.learning_rate),
-        iterations=_pick(args.iterations, t.iterations),
-        epochs=_pick(args.epochs, t.epochs),
-        batch_size=_pick(args.batch_size, t.batch_size),
+        seed=pick(args.seed, t.seed),
+        learning_rate=pick(args.learning_rate, t.learning_rate),
+        iterations=pick(args.iterations, t.iterations),
+        epochs=pick(args.epochs, t.epochs),
+        batch_size=pick(args.batch_size, t.batch_size),
         optimizer=optimizer,
-        hand_default=_pick(args.hand_default, t.hand_default),
+        hand_default=pick(args.hand_default, t.hand_default),
     )
     logger.info(f"features ({len(meta.columns)}): {', '.join(meta.columns)}")
     logger.info(f"optimizer: {optimizer}")
