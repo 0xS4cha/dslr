@@ -1,4 +1,5 @@
 import argparse
+import logging
 from collections.abc import Callable
 
 import numpy as np
@@ -9,6 +10,8 @@ from .utils import _pick
 from .config import load_config
 from .model import Model, TrainingMetadata
 from .preprocess_data import HOUSE_COL, Preprocessor, SCHEMA
+
+logger = logging.getLogger(__name__)
 
 OPTIMIZERS = ("batch", "sgd", "minibatch")
 
@@ -150,8 +153,8 @@ def run_train(args: argparse.Namespace, inCommand: bool = True) -> None:
         optimizer=optimizer,
         hand_default=_pick(args.hand_default, t.hand_default),
     )
-    print(f"features ({len(meta.columns)}): {', '.join(meta.columns)}")
-    print(f"optimizer: {optimizer}")
+    logger.info(f"features ({len(meta.columns)}): {', '.join(meta.columns)}")
+    logger.info(f"optimizer: {optimizer}")
 
     if val_split > 0:
         train_df, val_df = stratified_split(df, val_split, meta.seed)
@@ -159,19 +162,19 @@ def run_train(args: argparse.Namespace, inCommand: bool = True) -> None:
         meta.val_split = val_split
         meta.train_accuracy = evaluate(held_out, train_df)
         meta.val_accuracy = evaluate(held_out, val_df)
-        print(
+        logger.info(
             f"hold-out: {len(train_df)} train / {len(val_df)} validation rows "
             f"(validation never seen by preprocessing nor training)"
         )
-        print(f"train accuracy:      {meta.train_accuracy:.4f}")
-        print(f"validation accuracy: {meta.val_accuracy:.4f}")
+        logger.info(f"train accuracy:      {meta.train_accuracy:.4f}")
+        logger.info(f"validation accuracy: {meta.val_accuracy:.4f}")
 
     model, costs = fit(df, meta)
     for house, j in costs.items():
-        print(f"final cost {house:<11} {j:.5f}")
+        logger.info(f"final cost {house:<11} {j:.5f}")
     if inCommand:
         model.save(model_path)
-        print(f"model saved to {model_path}")
+        logger.info(f"model saved to {model_path}")
     else:
         return model
         

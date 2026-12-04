@@ -1,11 +1,14 @@
 import argparse
 import sys
+import logging
 from pathlib import Path
+
 
 from .config import DEFAULT_CONFIG_PATH
 from .predict import run_predict
 from .train import run_train
 from .describe import run_describe
+from .log import setup_logging
 from .evaluate import run_evaluate
 from .visualize import run_histogram, run_pair_plot, run_scatter_plot
 
@@ -86,11 +89,16 @@ def ratio(raw: str) -> float:
 
 def build_parser() -> argparse.ArgumentParser:
     """Build the `dslr` argument parser with all its subcommands."""
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH, help=f"YAML config (default: {DEFAULT_CONFIG_PATH})")
+    verbosity = common.add_mutually_exclusive_group()
+    verbosity.add_argument("-v", "--verbose", action="store_true", help="show debug logs")
+    verbosity.add_argument("-q", "--quiet", action="store_true", help="only show warnings and errors")
+
     parser = argparse.ArgumentParser(prog="dslr")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    train = sub.add_parser("train", help="train the one-vs-rest logistic regression model")
-    train.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
+    train = sub.add_parser("train", parents=[common], help="train the one-vs-rest logistic regression model")
     train.add_argument("--dataset", type=Path, help="dataset CSV")
     train.add_argument("--dest", type=Path, help="where to save the model")
     train.add_argument("--learning-rate", type=positive_float)
@@ -103,21 +111,18 @@ def build_parser() -> argparse.ArgumentParser:
     train.add_argument("--optimizer", choices=("batch", "sgd", "minibatch"))
     train.set_defaults(func=run_train)
 
-    predict = sub.add_parser("predict", help="predict the Hogwarts house of each student")
-    predict.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
+    predict = sub.add_parser("predict", parents=[common], help="predict the Hogwarts house of each student")
     predict.add_argument("--model", type=Path, help="model file to load")
     predict.add_argument("--dataset", type=Path, help="dataset of test")
     predict.add_argument("--dest", type=Path, help="where to save the predictions")
     predict.set_defaults(func=run_predict)
 
-    evaluate = sub.add_parser("evaluate", help="compare the model accuracy with scikit-learn")
-    evaluate.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
+    evaluate = sub.add_parser("evaluate", parents=[common], help="compare the model accuracy with scikit-learn")
     evaluate.add_argument("--model", type=Path, help="model whose training settings are reused")
     evaluate.add_argument("--dataset", type=Path, help="labelled dataset CSV")
     evaluate.set_defaults(func=run_evaluate)
 
-    gui = sub.add_parser("gui", help="interactive dashboard to compare training configs")
-    gui.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
+    gui = sub.add_parser("gui", parents=[common], help="interactive dashboard to compare training configs")
     gui.add_argument("--host", help="default: gui.host from the config")
     gui.add_argument("--port", type=positive_int, help="default: gui.port from the config")
     gui.add_argument("--debug", action="store_true", help="enable Dash hot reload / dev tools")
@@ -131,7 +136,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     for name, help_text, func in commands:
         command = sub.add_parser(name, help=help_text)
-        command.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
         command.add_argument("--hand_default", type=float)
         command.add_argument("dataset", type=Path, help="dataset CSV")
         command.set_defaults(func=func)
@@ -142,10 +146,13 @@ def main() -> None:
     """Parse the CLI arguments and run the selected subcommand."""
     parser = build_parser()
     args = parser.parse_args()
+    level = logging.DEBUG if args.verbose else logging.WARNING if args.quiet else logging.INFO
+    setup_logging(level)
     try:
         args.func(args)
     except (OSError, ValueError, NotImplementedError) as error:
-        print(f"{parser.prog}: error: {error}", file=sys.stderr)
+        logger.error("%s", error)
+        logger.debug("traceback:", exc_info=True)
         sys.exit(1)
     except KeyboardInterrupt:
         sys.exit(130)

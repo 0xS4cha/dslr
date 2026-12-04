@@ -1,4 +1,5 @@
 import argparse
+import logging
 from pathlib import Path
 
 import numpy as np
@@ -13,7 +14,7 @@ from .preprocess_data import HOUSE_COL, SCHEMA, Preprocessor
 from .train import fit, stratified_split
 from .utils import _pick
 
-
+logger = logging.getLogger(__name__)
 
 def make_reference(meta: TrainingMetadata):
     """Build the scikit-learn model equivalent to our training settings."""
@@ -53,23 +54,23 @@ def run_evaluate(args: argparse.Namespace) -> None:
 
     reference = make_reference(meta).fit(X_train, y_train)
 
-    print(f"dataset: {dataset_path}")
-    print(f"split: {len(train_df)} train / {len(val_df)} validation (seed {meta.seed})")
-    print(f"optimizer: {meta.optimizer} vs {type(reference).__name__}")
+    logger.info(f"dataset: {dataset_path}")
+    logger.info(f"split: {len(train_df)} train / {len(val_df)} validation (seed {meta.seed})")
+    logger.info(f"optimizer: {meta.optimizer} vs {type(reference).__name__}")
     if meta.optimizer == "minibatch":
-        print("note: sklearn has no minibatch logistic regression, compared to plain SGD")
+        logger.info("note: sklearn has no minibatch logistic regression, compared to plain SGD")
     print()
-    print(f"{'':<8} {'train':>8} {'val':>8}")
+    logger.info(f"{'':<8} {'train':>8} {'val':>8}")
     for name, predict in (("dslr", ours.predict), ("sklearn", reference.predict)):
         train_acc = stats.accuracy(y_train, list(predict(X_train)))
         val_acc = stats.accuracy(y_val, list(predict(X_val)))
-        print(f"{name:<8} {train_acc:>8.4f} {val_acc:>8.4f}")
+        logger.info(f"{name:<8} {train_acc:>8.4f} {val_acc:>8.4f}")
 
     ours_val, ref_val = ours.predict(X_val), list(reference.predict(X_val))
     print()
-    print(f"agreement on validation: {stats.accuracy(ours_val, ref_val):.4f}")
+    logger.info(f"agreement on validation: {stats.accuracy(ours_val, ref_val):.4f}")
     disagreements = [
         (truth, a, b) for truth, a, b in zip(y_val, ours_val, ref_val) if a != b
     ]
     for truth, a, b in disagreements:
-        print(f"  true {truth:<11} dslr {a:<11} sklearn {b}")
+        logger.info(f"  true {truth:<11} dslr {a:<11} sklearn {b}")
