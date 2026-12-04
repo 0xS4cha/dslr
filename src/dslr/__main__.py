@@ -3,7 +3,6 @@ import sys
 import logging
 from pathlib import Path
 
-
 from .config import DEFAULT_CONFIG_PATH
 from .predict import run_predict
 from .train import run_train
@@ -12,6 +11,7 @@ from .log import setup_logging
 from .evaluate import run_evaluate
 from .visualize import run_histogram, run_pair_plot, run_scatter_plot
 
+logger = logging.getLogger(__name__)
 
 def _run_gui(args: argparse.Namespace) -> None:
     """Launch the Dash dashboard (imported lazily to keep the CLI fast)."""

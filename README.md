@@ -158,6 +158,7 @@ SGD converges in a fraction of an epoch, but updating the weights one sample at 
 ### Sensitivity: sweep one parameter
 
 ![Sensitivity tab](docs/screenshots/02_sensitivity.png)
+![Sensitivity tab](docs/screenshots/06_pairplot.png)
 
 Pick a parameter and a list of values; the rest of the sidebar stays fixed. For each value you get
 train / validation accuracy, the cost curve, the final cost and the training time. A summary gives
