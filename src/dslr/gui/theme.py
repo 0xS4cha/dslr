@@ -16,28 +16,25 @@ class SeriesStyle:
 
 def _run_styles() -> tuple[SeriesStyle, ...]:
     """Styles assigned to runs, in order."""
-    # Fixed categorical order (CVD-safe on a dark surface); dash, marker and
-    # pattern stay as a second encoding so identity never relies on colour alone.
     return (
-        SeriesStyle("#338ced", "solid", "circle", ""),        # blue
-        SeriesStyle("#e76624", "dash", "square", "/"),        # orange
-        SeriesStyle("#00a888", "dot", "diamond", "\\"),       # aqua
-        SeriesStyle("#d28e05", "dashdot", "triangle-up", "x"),  # yellow
-        SeriesStyle("#e24d8b", "longdash", "cross", "+"),     # magenta
-        SeriesStyle("#0aac23", "solid", "star", "."),         # green
-        SeriesStyle("#9887ef", "dot", "hexagon", "-"),        # violet
-        SeriesStyle("#eb6263", "dashdot", "x", "|"),          # red
+        SeriesStyle("#338ced", "solid", "circle", ""),
+        SeriesStyle("#e76624", "dash", "square", "/"),
+        SeriesStyle("#00a888", "dot", "diamond", "\\"),
+        SeriesStyle("#d28e05", "dashdot", "triangle-up", "x"),
+        SeriesStyle("#e24d8b", "longdash", "cross", "+"),
+        SeriesStyle("#0aac23", "solid", "star", "."), 
+        SeriesStyle("#9887ef", "dot", "hexagon", "-"),
+        SeriesStyle("#eb6263", "dashdot", "x", "|"),
     )
 
 
 def _house_styles() -> tuple[SeriesStyle, ...]:
     """Styles assigned to the four houses."""
-    # Alphabetical house order: Gryffindor, Hufflepuff, Ravenclaw, Slytherin.
     return (
-        SeriesStyle("#eb6263", "solid", "circle", ""),          # red
-        SeriesStyle("#d28e05", "dash", "square", "/"),          # yellow
-        SeriesStyle("#338ced", "dot", "diamond", "\\"),         # blue
-        SeriesStyle("#0aac23", "dashdot", "triangle-up", "x"),  # green
+        SeriesStyle("#eb6263", "solid", "circle", ""),
+        SeriesStyle("#d28e05", "dash", "square", "/"),
+        SeriesStyle("#338ced", "dot", "diamond", "\\"),
+        SeriesStyle("#0aac23", "dashdot", "triangle-up", "x"),
     )
 
 
@@ -51,9 +48,8 @@ class Theme:
     faint: str = "#525252"
     grid: str = "#1c1c1c"
     neutral: str = "#333333"
-    accent: str = "#338ced"     # main highlight (blue)
-    contrast: str = "#e76624"   # opposite highlight (orange)
-    # Blue sequential steps, dark to light, all readable on the dark surface.
+    accent: str = "#338ced"
+    contrast: str = "#e76624"
     blues: tuple[str, ...] = ("#0f4a96", "#1b64be", "#338ced", "#6aabf1", "#9dc8f7", "#cce3fd")
     runs: tuple[SeriesStyle, ...] = field(default_factory=_run_styles)
     houses: tuple[SeriesStyle, ...] = field(default_factory=_house_styles)

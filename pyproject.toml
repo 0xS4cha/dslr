@@ -27,6 +27,9 @@ scatter_plot = "dslr.__main__:scatter_plot"
 pair_plot = "dslr.__main__:pair_plot"
 logreg_predict = "dslr.__main__:logreg_predict"
 logreg_train = "dslr.__main__:logreg_train"
+train = "dslr.__main__:logreg_train"
+predict = "dslr.__main__:logreg_train"
+
 
 [build-system]
 requires = ["hatchling"]

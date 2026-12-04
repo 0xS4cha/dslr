@@ -52,9 +52,9 @@ def validate_features(features: list[str]) -> list[str]:
 
 
 class Preprocessor(Dataset):
-    def __init__(self, features: list[str] = DEFAULT_FEATURES + [HAND_COL, HOUSE_COL, True], hand_default: float = 0.5) -> None:
+    def __init__(self, features: list[str] | bool = False, hand_default: float = 0.5) -> None:
         """Keep the features to use and the value of a missing Best Hand."""
-        self.features = features[0:len(features) - 1] if isinstance(features[len(features) - 1], bool) else validate_features(features)
+        self.features = DEFAULT_FEATURES + [HAND_COL, HOUSE_COL] if isinstance(features, bool) else validate_features(features)
         self.hand_default = hand_default
         self.means: dict[str, float] = {}
         self.stds: dict[str, float] = {}
