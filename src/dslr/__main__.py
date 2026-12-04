@@ -10,6 +10,12 @@ from .evaluate import run_evaluate
 from .visualize import run_histogram, run_pair_plot, run_scatter_plot
 
 
+def _run_gui(args: argparse.Namespace) -> None:
+    from .gui import run_gui
+
+    run_gui(args)
+
+
 def _run_subcommand(name: str) -> None:
     sys.argv.insert(1, name)
     main()
@@ -97,6 +103,13 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--model", type=Path, help="model whose training settings are reused")
     evaluate.add_argument("--dataset", type=Path, help="labelled dataset CSV")
     evaluate.set_defaults(func=run_evaluate)
+
+    gui = sub.add_parser("gui", help="interactive dashboard to compare training configs")
+    gui.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
+    gui.add_argument("--host", help="default: gui.host from the config")
+    gui.add_argument("--port", type=positive_int, help="default: gui.port from the config")
+    gui.add_argument("--debug", action="store_true", help="enable Dash hot reload / dev tools")
+    gui.set_defaults(func=_run_gui)
 
     commands = (
         ("describe", "display statistics for every numerical feature", run_describe),

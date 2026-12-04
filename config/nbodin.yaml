@@ -16,10 +16,10 @@ training:
     - "Potions"
     - "Charms"
     - "Flying"
-  optimizer: "sgd"
+  optimizer: "minibatch"
   learning_rate: 0.1
   iterations: 2000
-  epochs: 20
+  epochs: 30
   batch_size: 32
   val_split: 0.2
   hand_default: 0.5

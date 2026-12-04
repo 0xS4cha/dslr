@@ -1,4 +1,4 @@
-RUN        := uv run python -m dslr
+RUN        := uv run dslr
 CONFIG     := config/default.yaml
 MODEL      := data/model.json
 TRAIN_DATA := data/datasets/dataset_train.csv
@@ -31,6 +31,9 @@ predict:
 evaluate:
 	$(RUN) evaluate --config $(CONFIG) --model $(MODEL)
 
+gui:
+	$(RUN) gui --config $(CONFIG)
+
 clean:
 	find . -type d -name __pycache__ -not -path './.venv/*' -exec rm -rf {} +
 
@@ -40,4 +43,4 @@ fclean: clean
 
 re: fclean all
 
-.PHONY: all install describe histogram scatter_plot pair_plot train predict evaluate clean fclean re
+.PHONY: all install describe histogram scatter_plot pair_plot train predict evaluate gui clean fclean re

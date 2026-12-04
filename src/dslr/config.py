@@ -46,9 +46,39 @@ class TrainingConfig:
 
 
 @dataclass
+class SweepConfig:
+    learning_rate: str = "0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1, 3"
+    iterations: str = "5, 10, 25, 50, 100, 250, 500, 1000, 2000"
+    epochs: str = "1, 2, 3, 5, 10, 20, 30, 50"
+    batch_size: str = "1, 4, 8, 16, 32, 64, 128, 512"
+    val_split: str = "0.05, 0.1, 0.2, 0.3, 0.4, 0.5"
+    hand_default: str = "0, 0.25, 0.5, 0.75, 1"
+    seed: str = "1, 2, 3, 4, 5, 6, 7, 8"
+    optimizer: str = "batch, sgd, minibatch"
+
+
+@dataclass
+class GuiConfig:
+    host: str = "127.0.0.1"
+    port: int = 8050
+    max_runs: int = 8
+    curve_points: int = 250
+    sweep_points: int = 150
+    sweeps: SweepConfig = field(default_factory=SweepConfig)
+
+    def __post_init__(self) -> None:
+        if isinstance(self.sweeps, dict):
+            try:
+                self.sweeps = SweepConfig(**self.sweeps)
+            except TypeError as error:
+                raise ValueError(f"gui.sweeps: {error}") from None
+
+
+@dataclass
 class Config:
     path: PathConfig = field(default_factory=PathConfig)
     training: TrainingConfig = field(default_factory=TrainingConfig)
+    gui: GuiConfig = field(default_factory=GuiConfig)
 
 
 def _build_section[T](cls: type[T], name: str, raw: Any, source: Path) -> T:
@@ -79,11 +109,12 @@ def load_config(config_path: str | Path | None = None) -> Config:
     if not isinstance(raw, dict):
         raise ValueError(f"{path}: top level must be a mapping")
 
-    unknown = sorted(set(raw) - {"path", "training"})
+    unknown = sorted(set(raw) - {"path", "training", "gui"})
     if unknown:
         raise ValueError(f"{path}: unknown section(s): {', '.join(unknown)}")
 
     return Config(
         path=_build_section(PathConfig, "path", raw.get("path"), path),
         training=_build_section(TrainingConfig, "training", raw.get("training"), path),
+        gui=_build_section(GuiConfig, "gui", raw.get("gui"), path),
     )

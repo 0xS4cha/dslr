@@ -12,7 +12,10 @@ from .preprocess_data import HOUSE_COL, Preprocessor, SCHEMA
 
 OPTIMIZERS = ("batch", "sgd", "minibatch")
 
-Optimizer = Callable[[np.ndarray, np.ndarray, np.ndarray, np.random.Generator], np.ndarray]
+Trace = Callable[[np.ndarray, int], None]
+"""Called after every weight update with (weights, number of samples used)."""
+
+Optimizer = Callable[..., np.ndarray]
 
 
 def sigmoid(z: np.ndarray) -> np.ndarray:
@@ -29,20 +32,24 @@ def gradient(X: np.ndarray, y: np.ndarray, w: np.ndarray) -> np.ndarray:
 
 
 def batch_gd(learning_rate: float, iterations: int) -> Optimizer:
-    def run(X, y, w, rng):
+    def run(X, y, w, rng, trace: Trace | None = None):
         for _ in range(iterations):
             w -= learning_rate * gradient(X, y, w)
+            if trace is not None:
+                trace(w, len(X))
         return w
     return run
 
 
 def minibatch_gd(learning_rate: float, epochs: int, batch_size: int) -> Optimizer:
-    def run(X, y, w, rng):
+    def run(X, y, w, rng, trace: Trace | None = None):
         for _ in range(epochs):
             order = rng.permutation(len(X))
             for start in range(0, len(X), batch_size):
                 idx = order[start : start + batch_size]
                 w -= learning_rate * gradient(X[idx], y[idx], w)
+                if trace is not None:
+                    trace(w, len(idx))
         return w
     return run
 
