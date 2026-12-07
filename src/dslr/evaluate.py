@@ -93,7 +93,7 @@ def run_evaluate(args: argparse.Namespace) -> None:
     ]
 
     table_diff.add_column("true", justify="center", style="green", width=style.cell_width, no_wrap=True)
-    table_diff.add_column("sslr", justify="center", width=style.cell_width, no_wrap=True)
+    table_diff.add_column("dslr", justify="center", width=style.cell_width, no_wrap=True)
     table_diff.add_column("sklearn", justify="center", width=style.cell_width, no_wrap=True)
 
     for task in disagreements:

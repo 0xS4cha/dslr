@@ -21,7 +21,7 @@ def run_predict(args: argparse.Namespace) -> None:
     model = Model.load(model_path)
 
     df = Preprocessor.load_data(SCHEMA, dataset_path)
-    X = model.preprocessor().transform(df, False).to_numpy()
+    X = model.preprocessor().transform(df, True).to_numpy()
     out = pl.DataFrame({"Index": df["Index"], "Hogwarts House": model.predict(X)})
 
     prediction_path.parent.mkdir(parents=True, exist_ok=True)
